@@ -79,7 +79,8 @@ export class Run {
     const { world, time } = this
     if (this.vy < 0) {
       let under: Step | undefined
-      for (const s of world.steps) if (!s.gone && from >= s.y && this.y <= s.y && (!under || s.y > under.y) && (s.kind === 'ground' || Math.abs(apart(this.x, at(s, time))) < s.half + TUNE.foot)) under = s
+      // What has left the picture is no longer there to land on.
+      for (const s of world.steps) if (!s.gone && s.y >= this.floor && from >= s.y && this.y <= s.y && (!under || s.y > under.y) && (s.kind === 'ground' || Math.abs(apart(this.x, at(s, time))) < s.half + TUNE.foot)) under = s
       if (under) this.land(under)
     }
     for (const b of world.buttons) {
@@ -102,7 +103,7 @@ export class Run {
   }
   private land(step: Step) {
     const speed = -this.vy, fresh = step.y > this.landed + 0.01, steady = this.wobble < TUNE.steady
-    const spring = step.spring && Math.abs(apart(this.x, step.x)) < 0.8
+    const spring = step.spring && Math.abs(apart(this.x, step.x)) < 0.9
     this.y = step.y; this.vy = spring ? TUNE.spring : TUNE.jump
     if (step.kind === 'loose') step.gone = true
     let up = false

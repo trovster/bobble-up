@@ -17,7 +17,7 @@ export function climber(TUNE, { at, apart }, { delay = 0.15, miss = 0, random = 
     const x = run.x - (run.vx - me.vx) * delay * 0.5 // people do allow for how fast they are going
     let best, wait = 0
     for (const s of run.world.steps) {
-      if (s.gone || (only !== undefined && s.id !== only)) continue
+      if (s.gone || s.y < run.floor || (only !== undefined && s.id !== only)) continue
       const under = run.vy * run.vy - 2 * g * (s.y - run.y)
       if (under < 0 || (best && s.y <= best.y)) continue
       const t = (run.vy + Math.sqrt(under)) / g

@@ -20,7 +20,8 @@ An endless arcade jumper, built with three.js. A small knitted doll with an enor
 
 - **Bouncing is automatic**, and you pass up through cushions. Leave one side and you come back on the other.
 - **Move early, then let your head settle.** A wobbly landing is safe, but your bobble doesn't grow.
-- **Red buttons** give you a bigger bounce.
+- **Springs**, with a red cap, bounce you more than twice as high.
+- **Cushions are gone once they leave the bottom of the picture**, so there is nothing below to catch you.
 - **Rulers** slide from side to side, and **loose knitting** holds one bounce before it unravels.
 - **Moths** eat your bobble. Without one, they end the climb. Jump on them, or fly straight through them on a big bounce.
 

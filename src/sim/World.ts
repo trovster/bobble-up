@@ -8,7 +8,7 @@ export const apart = (a: number, b: number) => wrap(a - b)
 
 export type Kind = 'ground' | 'cushion' | 'ruler' | 'loose'
 export interface Mover { id: number; x: number; y: number; /** How far it goes each side of x, and how fast. */ swing: number; pace: number; phase: number }
-export interface Step extends Mover { kind: Kind; half: number; /** A red button in the middle. */ spring: boolean; gone: boolean }
+export interface Step extends Mover { kind: Kind; half: number; /** A coiled spring in the middle, which bounces you higher. */ spring: boolean; gone: boolean }
 export interface Moth extends Mover { gone: boolean }
 export interface Button { id: number; x: number; y: number; gone: boolean }
 export const at = (m: Mover, time: number) => m.swing ? m.x + m.swing * Math.sin(time * m.pace + m.phase) : m.x

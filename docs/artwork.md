@@ -31,7 +31,7 @@ npm run dev        # in one terminal
 npm run artwork    # in another (add a URL if the dev server isn't on port 5173: node scripts/artwork.mjs URL)
 ```
 
-- **Icons** (`public/assets/ui/`) are Bob's head, close up. They are square and full-bleed, because iOS and Android cut their own corners.
+- **Icons** (`public/assets/ui/`) are Bob's head on teal felt, the colour of the logo's second B. They are square and full-bleed, because iOS and Android cut their own corners.
 - **The social card** (`public/assets/img/og-image.jpg`) is the logo, which has the tagline on it, beside a fixed climb.
 - **Launch images** (`public/assets/startup/`) come from `npm run startup`, which needs Pillow. They aren't committed: the workflow makes them before each build. The matching `<link>` tags are in `index.html`, so add new devices to both.
 

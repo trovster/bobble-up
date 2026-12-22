@@ -70,7 +70,7 @@ describe('landing', () => {
     const a = scene({ steps: [{}] }); a.step(); assert.equal(a.run.vy, TUNE.jump); assert.equal(a.run.y, 5)
     const b = scene({ steps: [{}], y: 4.9, vy: 10 }); b.step(3); assert.ok(b.run.y > 5 && b.run.vy < 10); assert.equal(b.events.length, 0)
   })
-  test('a jump is 3.3 m, a red button 7.5 m and a bobble up 14 m', () => {
+  test('a jump is 3.3 m, a spring 7.5 m and a bobble up 14 m', () => {
     const top = state => { const s = scene({ steps: [{ spring: !!state.spring }], bobble: state.bobble ?? 0 }); s.step(); let y = 0; while (s.run.vy > 0) { s.step(); y = s.run.y } return y - 5 }
     for (const [state, height] of [[{}, 3.3], [{ spring: true }, 7.5], [{ bobble: 2 }, 14]]) assert.ok(Math.abs(top(state) - height) < 0.3, `${top(state)} for ${height}`)
   })
@@ -90,6 +90,10 @@ describe('landing', () => {
     const { run, step } = scene({ y: 90, vy: 0, floor: -999 })
     step(15, 1); assert.ok(run.wobble > TUNE.steady * 1.5, String(run.wobble)); assert.ok(run.sway < 0, 'it lags behind')
     step(32, 1); assert.ok(run.wobble < TUNE.steady, String(run.wobble))
+  })
+  test('a step that has left the picture can\'t be landed on', () => {
+    const above = scene({ steps: [{}], floor: 4.99 }); above.step(); assert.equal(above.run.vy, TUNE.jump)
+    const below = scene({ steps: [{}], floor: 5.01 }); below.step(120); assert.equal(below.run.end, 'fell'); assert.equal(below.events.length, 1)
   })
   test('loose knitting holds one bounce', () => {
     const { run, step } = scene({ steps: [{ kind: 'loose' }] }); step(); assert.equal(run.vy, TUNE.jump)

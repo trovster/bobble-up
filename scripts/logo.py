@@ -163,8 +163,8 @@ def letter(char, size, x, y, spin, color):
 
 for char, x, y, spin, color in (('B', -4.5, 1.12, 0.08, GOLD), ('B', -0.98, 1.3, 0.05, TEAL), ('B', 0.9, 1.3, -0.05, ORANGE), ('L', 2.72, 1.22, 0.05, PINK), ('E', 4.28, 1.1, -0.07, TEAL)):
     letter(char, 2.9, x, y, spin, color)
-letter('U', 3.5, -1.28, -1.42, 0.07, PINK)
-letter('P', 3.5, 1.3, -1.42, -0.06, GOLD)
+letter('U', 3.5, -0.77, -1.42, 0.07, PINK)
+letter('P', 3.5, 0.88, -1.42, -0.06, GOLD)
 
 
 def torus(r, thick, z, material, x=0.0, y=0.0):
@@ -210,15 +210,15 @@ for p, q in zip(mouth, mouth[1:]):
     way = q - p; ball(((p.x + q.x) / 2, (p.y + q.y) / 2, 0.5), (way.length * 0.62, 0.032, 0.04), thread, math.atan2(way.y, way.x))
 thread = felt('#fffaf0', 2, bump=0.4)
 
-# A button on each side of UP.
-for x, y, color in ((-3.75, -0.42, TEAL), (3.75, -0.42, PINK)):
-    disc(0.72, -0.2, 0.09, backing, x, y)
-    disc(0.56, 0.0, 0.12, shiny(color, 0.35), x, y); torus(0.47, 0.085, 0.1, shiny(color, 0.35), x, y)
-    for dx in (-0.14, 0.14):
-        for dy in (-0.14, 0.14):
-            disc(0.065, 0.1, 0.05, shiny('#33203f', 0.6), x + dx, y + dy)
+# Two buttons on each side of UP, the outer ones a little smaller.
+for x, y, k, color in ((-4.35, -0.26, 0.86, GOLD), (-2.82, -0.5, 1, TEAL), (2.82, -0.5, 1, PINK), (4.35, -0.26, 0.86, ORANGE)):
+    disc(0.72 * k, -0.2, 0.09, backing, x, y)
+    disc(0.56 * k, 0.0, 0.12, shiny(color, 0.35), x, y); torus(0.47 * k, 0.085 * k, 0.1, shiny(color, 0.35), x, y)
+    for dx in (-0.14 * k, 0.14 * k):
+        for dy in (-0.14 * k, 0.14 * k):
+            disc(0.065 * k, 0.1, 0.05, shiny('#33203f', 0.6), x + dx, y + dy)
     for t in (-1, 1):
-        ball((x, y, 0.15 + t * 0.01), (0.22, 0.032, 0.03), thread, t * math.pi / 4)
+        ball((x, y, 0.15 + t * 0.01), (0.22 * k, 0.032, 0.03), thread, t * math.pi / 4)
 
 # The tagline, on a strip of felt.
 strip = [(-5.0, -1.62), (5.0, -1.62), (4.62, -2.1), (5.0, -2.58), (-5.0, -2.58), (-4.62, -2.1)]

@@ -3,7 +3,7 @@ import type { MeshStandardMaterial, Object3D } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { clamp, hash } from '../sim/Noise.ts'
 import type { Run } from '../sim/Run.ts'
-import { HALF, at, placeAt } from '../sim/World.ts'
+import { HALF, apart, at, placeAt } from '../sim/World.ts'
 import type { Button, Moth, Step } from '../sim/World.ts'
 import { plain, sew } from './Fabric.ts'
 import { Maker, ball, cloth, cord, cut, drape, hard, hem, lathe, seam, stuff } from './Props.ts'
@@ -56,8 +56,15 @@ const ruler = (half: number) => once(`r${half}`, () => {
   group.add(box)
   return group
 })
-const redButton = () => once('spring', () => new Maker().add(hard('#d8303f', 0.22), lathe([[0.54, 0], [0.54, 0.1], [0.49, 0.15], [0.4, 0.14], [0.32, 0.08], [0, 0.08]], 30))
-  .add(cloth('felt', '#fff3dc'), hem(0.13, 0.1, 4, 0.13, 0.035, true)).add(hard('#c6cbd2', 0.25, 0.9), new CylinderGeometry(0.42, 0.42, 0.05, 26).translate(0, 0.005, 0)).build())
+/** A mattress spring with a red cap, like the one under the doll's head. The coil is 1 m tall, to be scaled. */
+const spring = () => once('spring', () => {
+  const group = new Group()
+  group.add(new Maker().add(hard('#d3d9e0', 0.22, 0.9), cord(Array.from({ length: 49 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * 0.36, i / 48, Math.sin(a) * 0.36] as [number, number, number] }), 0.05, false, 160)).build(),
+    new Maker().add(hard('#d8303f', 0.22), lathe([[0, -0.06], [0.5, -0.06], [0.54, 0], [0.5, 0.07], [0, 0.1]], 30)).add(cloth('felt', '#fff3dc', 2), hem(0.4, 0.09, 12, 0.13, 0.026, true)).build())
+  return group
+})
+/** How tall it stands. */
+const SPRUNG = 0.62
 
 /** Four holes, a rim, and thread through the middle. */
 const button = (color: string) => once(`b${color}`, () => new Maker()
@@ -87,7 +94,7 @@ function painted(w: number, h: number, draw: (c: CanvasRenderingContext2D, w: nu
   return map
 }
 
-interface Item { root: Group; /** What slides along, for a ruler. */ moves: Object3D; dip: number; dipping: number; red?: Object3D; press: number }
+interface Item { root: Group; /** What slides along, for a ruler. */ moves: Object3D; dip: number; dipping: number; spring?: Object3D; press: number }
 interface Stray { root: Object3D; vx: number; vy: number; fall: number; spin: number; age: number; wings?: Object3D[] }
 
 /** Everything you can touch, and the tape measures at the sides. */
@@ -115,20 +122,20 @@ export class Tower {
 
   private make(s: Step): Item {
     const root = new Group(), set = CUSHIONS[placeAt(s.y)]!, i = s.id % set.length
-    let moves: Object3D = root, red: Object3D | undefined
+    let moves: Object3D = root, coil: Object3D | undefined
     if (s.kind === 'ruler') {
       const reach = s.swing + s.half + 0.12, string = new Mesh(STRING, hard('#fff3dc', 0.9)); string.scale.x = reach * 2; string.position.set(0, -0.18, 0); string.frustumCulled = false
       root.add(string)
       for (const side of [-1, 1]) { const bead = new Mesh(BEAD, hard(set[i]!, 0.3)); bead.position.set(side * reach, -0.18, 0); bead.castShadow = true; root.add(bead) }
       moves = ruler(s.half); root.add(moves); root.position.set(s.x, s.y, FRONT - 0.6)
     } else { root.add(s.kind === 'loose' ? loose(s.half, this.wool(s)) : cushion(s.half, set[i]!, set[(i + 1) % set.length]!)); root.position.set(s.x, s.y, FRONT - (s.kind === 'loose' ? 0.6 : DEEP / 2)) }
-    if (s.spring) { red = redButton(); root.add(red) }
+    if (s.spring) { coil = spring(); coil.position.z = 0.1; root.add(coil) }
     this.root.add(root)
-    return { root, moves, dip: 0, dipping: 0, red, press: 0 }
+    return { root, moves, dip: 0, dipping: 0, spring: coil, press: 0 }
   }
   wool(s: Step) { return LOOSE[placeAt(s.y)]! }
 
-  landed(s: Step, strength: number, spring: boolean) { const item = this.items.get(s.id); if (item) { item.dipping = -4.2 * strength; if (spring) item.press = 1 } }
+  landed(s: Step, strength: number, sprung: boolean) { const item = this.items.get(s.id); if (item) { item.dipping = -4.2 * strength; if (sprung) item.press = 1 } }
   /** A moth leaves: knocked away, squashed, or full up. */
   shoo(m: Moth, how: 'stomped' | 'knocked' | 'ate') {
     const root = this.moths.get(m.id); if (!root) return
@@ -157,7 +164,11 @@ export class Tower {
       // They pop up one after another as a climb begins.
       const t = clamp((o.settled - 0.15 - (s.y - this.from) * 0.035) / 0.35, 0, 1), pop = o.calm ? 1 : t === 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
       item.root.scale.set(pop, pop * (1 + item.dip * 0.9), pop); item.root.visible = pop > 0.01
-      if (item.red) item.red.scale.y = 1 + 0.9 * Math.sin(item.press * 16) * item.press
+      if (item.spring) {
+        // The feet push it down, and it wobbles once they have gone.
+        const over = run.y - s.y, under = over >= 0 && (run.vy < 0 || item.press > 0.5) && Math.abs(apart(run.x, s.x)) < 0.9, tall = SPRUNG * (1 + 0.6 * Math.sin(item.press * 16) * item.press), h = Math.max(0.08, under ? Math.min(tall, over) : tall)
+        item.spring.children[0]!.scale.y = h; item.spring.children[1]!.position.y = h
+      }
     }
     for (const [id, item] of this.items) if (!live.has(id)) { this.root.remove(item.root); this.items.delete(id) }
 

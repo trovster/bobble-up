@@ -277,7 +277,7 @@ export class Game {
       if (e.step.kind === 'loose') { effects.unravel(run.x + apart(e.step.x, run.x), run.y, e.step.half, this.tower!.wool(e.step)); sound?.unravel() }
       if (e.up) {
         sound?.up(); this.toast('Bobble up!'); effects.confetti(run.x, run.y + 1, PARTY); this.glee = 1.2; navigator.vibrate?.(30)
-      } else if (e.spring) { sound?.spring(); this.glee = 0.8 } else {
+      } else if (e.spring) { sound?.spring(); this.toast('Boing!'); this.glee = 0.8 } else {
         sound?.bounce(e.fresh && e.steady ? run.bobble : 0)
         if (e.fresh && e.steady) this.glee = 0.4
       }
@@ -362,7 +362,7 @@ export class Game {
     // Everything on top of the picture.
     this.write('height', metres(run.height))
     const touch = this.app.classList.contains('touch'), tilting = this.app.classList.contains('tilting')
-    this.write('hint', state !== 'playing' ? '' : !this.steered ? (tilting ? 'Tilt to steer' : touch ? 'Hold the left or right side to steer' : 'Steer with ← and →') : this.goal < 60 && !run.ups && run.time > 2.5 && run.time < 16 ? 'Land with a steady head to grow your bobble' : '')
+    this.write('hint', state !== 'playing' ? '' : !this.steered ? (tilting ? 'Tilt to steer' : touch ? 'Hold the left or right side to steer' : 'Steer with ← and →') : this.goal < 60 && !run.ups && run.time > 2.5 && run.time < 16 ? 'Land with a steady head three times to bobble up' : '')
   }
   private write(id: 'height' | 'hint', text: string) { const e = this.ui[id]; if (id === 'hint') { e.toggleAttribute('data-show', !!text); if (!text) return } if (e.textContent !== text) e.textContent = text }
 
