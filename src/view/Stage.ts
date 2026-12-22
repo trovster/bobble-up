@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, Color, DirectionalLight, HalfFloatType, HemisphereLight, Mesh, NoToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, WebGLRenderer } from 'three'
-import { FAR } from './Land.ts'
-import type { Look } from './Look.ts'
+
+/** three.js layers: 1 is the soft-focus pass behind everything. */
+export const FAR = 1
 
 const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }'
 
@@ -9,10 +10,9 @@ export class Stage {
   readonly renderer: WebGLRenderer
   readonly scene = new Scene()
   readonly camera = new PerspectiveCamera(26, 1, 1, 400)
-  readonly key = new DirectionalLight('#ffe7c0', 3.2)
+  readonly key = new DirectionalLight('#ffe7c0', 3.3)
   readonly fill = new HemisphereLight('#a9d2dc', '#5a5a34', 1)
-  /** 0 at the ground to 1 where the sky is darkest. */
-  readonly sky = { low: new Color(), mid: new Color(), high: new Color(), dark: 0, rise: 0 }
+  readonly sky = { low: new Color(), high: new Color() }
   width = 1
   height = 1
   private ratio: number
@@ -33,7 +33,7 @@ export class Stage {
     const r = this.renderer
     r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.12
     r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.shadowMap.autoUpdate = false
-    r.autoClear = false
+    r.autoClear = false; r.localClippingEnabled = true // for the doll, at the edges of the tower
     this.key.castShadow = true
     this.key.shadow.mapSize.set(2048, 2048); this.key.shadow.bias = -0.0006; this.key.shadow.normalBias = 0.05; this.key.shadow.radius = 5
     for (const light of [this.key, this.fill]) light.layers.enable(FAR)
@@ -42,14 +42,11 @@ export class Stage {
     const quad = new PlaneGeometry(2, 2)
     this.paper = new ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: QUAD,
-      uniforms: { low: { value: this.sky.low }, mid: { value: this.sky.mid }, high: { value: this.sky.high }, dark: { value: 0 }, rise: { value: 0 }, aspect: { value: 1 } },
+      uniforms: { low: { value: this.sky.low }, high: { value: this.sky.high }, aspect: { value: 1 } },
       // The cloth at the very back, lit by a lamp that hangs a little left of the middle.
-      fragmentShader: `varying vec2 vUv; uniform vec3 low, mid, high; uniform float dark, rise, aspect;
+      fragmentShader: `varying vec2 vUv; uniform vec3 low, high; uniform float aspect;
         void main() {
-          float h = vUv.y + rise;
-          vec3 day = mix(low, mid, smoothstep(0.18, 0.95, h));
-          vec3 night = mix(mix(mid, high, 0.72), high, smoothstep(0.0, 0.7, vUv.y));
-          vec3 c = mix(day, night, dark);
+          vec3 c = mix(low, high, smoothstep(0.1, 0.95, vUv.y));
           vec2 p = (vUv - vec2(0.42, 0.62)) * vec2(aspect, 1.15);
           c *= mix(1.12, 0.5, smoothstep(0.15, 1.35, length(p)));
           float drape = sin(vUv.x * 21.0 * aspect + sin(vUv.x * 6.0) * 2.0) * 0.5 + 0.5;
@@ -81,15 +78,10 @@ export class Stage {
     this.pass.add(plate)
   }
 
-  dress(look: Look) {
-    this.sky.low.set(look.sky[0]); this.sky.mid.set(look.sky[1]); this.sky.high.set(look.sky[2])
-    this.key.color.set(look.light.key); this.key.intensity = look.light.power
-    this.fill.color.set(look.light.above); this.fill.groundColor.set(look.light.below); this.fill.intensity = look.light.fill
-  }
   /** Points the light, with its shadows, at a place. `size` is how many metres across they have to cover. */
   shine(x: number, y: number, size: number) {
     const { key } = this, box = key.shadow.camera, s = size / 2
-    key.position.set(x - 26, y + 52, 46); key.target.position.set(x, y, 0)
+    key.position.set(x - 24, y + 46, 52); key.target.position.set(x, y, 0)
     if (Math.abs(box.right - s) > 1) { box.left = -s; box.right = s; box.top = s; box.bottom = -s; box.near = 1; box.far = 190; box.updateProjectionMatrix() }
   }
 
@@ -110,7 +102,6 @@ export class Stage {
   }
   render(softness = 1) {
     const r = this.renderer, { camera } = this
-    this.paper.uniforms.dark!.value = this.sky.dark; this.paper.uniforms.rise!.value = this.sky.rise
     r.toneMapping = NoToneMapping
     r.shadowMap.needsUpdate ||= !this.key.shadow.map // every material needs one to read, even before the first shadows
     r.setRenderTarget(this.near); r.clear(); r.render(this.backdrop, this.flat)

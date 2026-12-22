@@ -1,20 +1,18 @@
-# Rocket Hop artwork
+# Bobble Up artwork
 
 Everything here is generated. You need Blender 5.3, `cwebp`, and macOS for `sips`.
 
-## Fabrics and planets
+## Fabrics
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P scripts/textures.py
-blender -b --factory-startup --python-exit-code 1 -P scripts/globes.py -- [earth mars jupiter venus]
 ```
 
-- **Fabrics** (`public/assets/textures/`): felt, corduroy, knitting, hessian, suede and wood. Each has a pale colour map, which the game tints, and a normal map (`_n`). They repeat without a seam.
-- **Planets** (`globe_<planet>.webp`): colour, normals (`_n`), height (`_h`) and, for Venus, glow (`_e`). They are made from the fabrics, so run `textures.py` first.
+Felt, corduroy, knitting, hessian and wood, in `public/assets/textures/`. Each has a pale colour map, which the game tints, and a normal map (`_n`). They repeat without a seam.
 
 ## Logo
 
-The letters are the game's own font, made from the npm package:
+Most of the letters are the game's own font, made from the npm package. The B, L and E are cut by hand in the script, because the font's outlines grow spikes when they are widened for the backing.
 
 ```sh
 uv run --no-project --with fonttools --with brotli --with skia-pathops python -c "
@@ -33,8 +31,8 @@ npm run dev        # in one terminal
 npm run artwork    # in another (add a URL if the dev server isn't on port 5173: node scripts/artwork.mjs URL)
 ```
 
-- **Icons** (`public/assets/ui/`) are the rocket on Earth, close up. They are square and full-bleed, because iOS and Android cut their own corners.
-- **The social card** (`public/assets/img/og-image.jpg`) is the logo and tagline over a fixed flight.
+- **Icons** (`public/assets/ui/`) are Bob's head, close up. They are square and full-bleed, because iOS and Android cut their own corners.
+- **The social card** (`public/assets/img/og-image.jpg`) is the logo, which has the tagline on it, beside a fixed climb.
 - **Launch images** (`public/assets/startup/`) come from `npm run startup`, which needs Pillow. They aren't committed: the workflow makes them before each build. The matching `<link>` tags are in `index.html`, so add new devices to both.
 
-The page background, `#splash`, the launch images, the manifest and `theme-color` all use `#1a2145`, and the logo is the same size in each. If you change one, change them all.
+The page background, `#splash`, the launch images, the manifest and `theme-color` all use `#3a1d4a`, and the logo is the same size in each. If you change one, change them all.

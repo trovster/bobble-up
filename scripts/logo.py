@@ -1,4 +1,4 @@
-"""The logo: stuffed felt letters sewn to a cream backing, with the rocket's window for the O.
+"""The logo: stuffed felt letters sewn to a cream backing, with Bob's head for the first O.
 blender -b --factory-startup --python-exit-code 1 -P scripts/logo.py -- <Grandstander 700 as a .ttf> [width] -> brand/logo.png
 docs/artwork.md says how to make the .ttf from the npm package."""
 import math
@@ -62,13 +62,26 @@ E = [(0, 0), (1.5, 0.02), (1.53, 0.56), (0.63, 0.55), (0.63, 0.79), (1.3, 0.81),
 BEHIND_E = [E[0], E[1], E[2], (1.34, 1.04), *E[9:]]
 
 
+def arc(cx, cy, rx, ry, a, b, n=18):
+    return [(cx + rx * math.cos(math.radians(a + (b - a) * i / n)), cy + ry * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+
+
+L = [(0, 0), (1.42, 0.02), (1.45, 0.56), (0.64, 0.55), (0.62, 2.04), (0.02, 2.03)]
+B = [(0, 0), (0.72, 0), *arc(0.82, 0.6, 0.78, 0.6, -90, 62), *arc(0.76, 1.52, 0.68, 0.51, -52, 90), (0.02, 2.03)]
+BEHIND_B = [(0, 0), (0.72, 0), *arc(0.82, 0.6, 0.78, 0.6, -90, 30), *arc(0.76, 1.52, 0.68, 0.51, -10, 90), (0.02, 2.03)]
+# Holes run the other way round, so that making the letter thinner makes them bigger.
+B_HOLES = [[(0.6, 0.42), (0.6, 0.8), *arc(0.8, 0.61, 0.19, 0.19, 90, -90, 10)], [(0.6, 1.33), (0.6, 1.65), *arc(0.76, 1.49, 0.16, 0.16, 90, -90, 10)]]
+# The font's own E, L and B grow spikes when they are made fatter or thinner, so these are cut by hand.
+CUT = {'E': ([E], [BEHIND_E]), 'L': ([L], [L]), 'B': ([B, *B_HOLES], [BEHIND_B])}
+
+
 def text(body, size, offset=0.0, depth=0.0, bevel=0.0, spin=0.0, at=(0, 0, 0), material=None, spacing=1.0):
-    if body == 'E':  # the font's E breaks up when it is made thinner, so this one is cut by hand
+    if body in CUT:
         d = bpy.data.curves.new(body, 'CURVE'); d.dimensions, d.fill_mode = '2D', 'BOTH'
-        shape = BEHIND_E if offset > 0 else E
-        s = d.splines.new('POLY'); s.points.add(len(shape) - 1); s.use_cyclic_u = True
-        for p, (x, y) in zip(s.points, shape):
-            p.co = ((x - 0.74) * size * 0.29, y * size * 0.29, 0, 1)
+        for shape in CUT[body][1 if offset > 0 else 0]:
+            s = d.splines.new('POLY'); s.points.add(len(shape) - 1); s.use_cyclic_u = True
+            for p, (x, y) in zip(s.points, shape):
+                p.co = ((x - 0.76) * size * 0.29, y * size * 0.29, 0, 1)
     else:
         d = bpy.data.curves.new(body, 'FONT')
         d.body, d.font, d.size, d.align_x, d.space_character = body, font, size, 'CENTER', spacing
@@ -148,10 +161,10 @@ def letter(char, size, x, y, spin, color):
     stitches(points, 0.3, 0.14, 0.1, 0.024)
 
 
-for char, x, y, spin, color in (('R', -4.62, 1.42, 0.09, PINK), ('O', -2.82, 1.6, -0.05, GOLD), ('C', -0.98, 1.7, 0.05, TEAL), ('K', 0.86, 1.7, -0.04, ORANGE), ('E', 2.66, 1.6, 0.05, PINK), ('T', 4.3, 1.42, -0.08, GOLD)):
+for char, x, y, spin, color in (('B', -4.5, 1.12, 0.08, GOLD), ('B', -0.98, 1.3, 0.05, TEAL), ('B', 0.9, 1.3, -0.05, ORANGE), ('L', 2.72, 1.22, 0.05, PINK), ('E', 4.28, 1.1, -0.07, TEAL)):
     letter(char, 2.9, x, y, spin, color)
-letter('H', 3.5, -2.72, -1.2, 0.05, TEAL)
-letter('P', 3.5, 2.72, -1.2, -0.05, ORANGE)
+letter('U', 3.5, -1.28, -1.42, 0.07, PINK)
+letter('P', 3.5, 1.3, -1.42, -0.06, GOLD)
 
 
 def torus(r, thick, z, material, x=0.0, y=0.0):
@@ -163,23 +176,52 @@ def disc(r, z, deep, material, x=0.0, y=0.0, sx=1.0, sy=1.0):
     ball((x, y, z), (r * sx, r * sy, deep), material)
 
 
-# The rocket's window is the O.
-CY = -0.06
-bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=1.56, depth=0.18, location=(0, CY, -0.14))
+# Bob's head is the O.
+CX, CY = -2.8, 1.98
+skin, blush, hat, cuff, wool = felt('#f9cda4', 0.8, bump=0.5), felt('#ef9f78', 1), felt(PINK, 0.42, 'knit', 0.3), felt(PINK, 0.5, 'cord', 0.4), felt('#fffaf0', 1.2, bump=1.5)
+bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=1.2, depth=0.16, location=(CX, CY, -0.3))
 o = bpy.context.object; o.data.materials.append(backing)
-b = o.modifiers.new('soft', 'BEVEL'); b.width, b.segments = 0.08, 6; bpy.ops.object.shade_smooth()
-disc(1.2, 0.0, 0.16, dark, 0, CY)
-torus(1.12, 0.27, 0.13, ring, 0, CY)
-for i in range(22):
-    a = i / 22 * math.tau
-    ball((math.cos(a) * 1.12, CY + math.sin(a) * 1.12, 0.395), (0.13, 0.028, 0.026), thread, a)
+b = o.modifiers.new('soft', 'BEVEL'); b.width, b.segments = 0.07, 6; bpy.ops.object.shade_smooth()
+disc(1.27, -0.32, 0.1, backing, CX, CY + 0.42, 1, 1.0)
+disc(0.55, -0.32, 0.1, backing, CX, CY + 1.66)
+disc(1.0, 0.0, 0.55, skin, CX, CY, 1.02, 0.95)
+# The hat: a knitted dome with a stripe, a ribbed cuff and the bobble.
+disc(1.06, 0.02, 0.6, hat, CX, CY + 0.36, 1, 0.98)
+for row in (0.44, 0.6):
+    for i in range(13):
+        x = (i - 6) / 6 * (0.93 if row < 0.5 else 0.84)
+        z = 0.03 + 0.6 * math.sqrt(max(0.02, 1 - (x / 1.06) ** 2 - (row / 1.04) ** 2))
+        for way in (-1, 1):
+            ball((CX + x + way * 0.036, CY + 0.36 + row, z), (0.092, 0.042, 0.05), thread, way * 0.95)
+for i in range(25):
+    x = (i - 12) / 12 * 1.06
+    ball((CX + x, CY + 0.34 - 0.07 * (1 - (x / 1.06) ** 2), 0.18 + 0.46 * math.sqrt(max(0, 1 - (x / 1.16) ** 2))), (0.066, 0.235, 0.12), cuff, -x * 0.1)
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=0.4, location=(CX, CY + 1.62, 0.16))
+o = bpy.context.object; o.data.materials.append(wool); bpy.ops.object.shade_smooth()
+fluff = bpy.data.textures.new('fluff', 'CLOUDS'); fluff.noise_scale, fluff.noise_depth = 0.07, 1
+d = o.modifiers.new('fluff', 'DISPLACE'); d.texture, d.strength, d.mid_level = fluff, 0.16, 0.5
 for s in (-1, 1):
-    disc(0.27, 0.16, 0.13, white, s * 0.36, CY + 0.02, 0.86, 1.3)
-    disc(0.125, 0.27, 0.06, shiny('#0a0f22'), s * 0.33, CY - 0.02, 1, 1.25)
-    disc(0.035, 0.325, 0.02, shiny('#ffffff'), s * 0.33 + 0.045, CY + 0.06)
+    disc(0.135, 0.5, 0.07, shiny('#1c1730'), CX + s * 0.34, CY - 0.1, 0.9, 1.3)
+    disc(0.04, 0.57, 0.02, shiny('#ffffff'), CX + s * 0.34 + 0.045, CY - 0.03)
+    disc(0.17, 0.4, 0.06, blush, CX + s * 0.61, CY - 0.36, 1, 0.8)
+disc(0.09, 0.54, 0.1, blush, CX, CY - 0.27)
+thread, mouth = felt('#7a2f3f', 2, bump=0.3), [Vector((CX + math.sin(a) * 0.23, CY - 0.36 - math.cos(a) * 0.2, 0)) for a in (i / 10 * 2.2 - 1.1 for i in range(11))]
+for p, q in zip(mouth, mouth[1:]):
+    way = q - p; ball(((p.x + q.x) / 2, (p.y + q.y) / 2, 0.5), (way.length * 0.62, 0.032, 0.04), thread, math.atan2(way.y, way.x))
+thread = felt('#fffaf0', 2, bump=0.4)
 
-# The rest of the name, on a strip of felt.
-strip = [(-5.1, -1.5), (5.1, -1.5), (4.72, -1.98), (5.1, -2.46), (-5.1, -2.46), (-4.72, -1.98)]
+# A button on each side of UP.
+for x, y, color in ((-3.75, -0.42, TEAL), (3.75, -0.42, PINK)):
+    disc(0.72, -0.2, 0.09, backing, x, y)
+    disc(0.56, 0.0, 0.12, shiny(color, 0.35), x, y); torus(0.47, 0.085, 0.1, shiny(color, 0.35), x, y)
+    for dx in (-0.14, 0.14):
+        for dy in (-0.14, 0.14):
+            disc(0.065, 0.1, 0.05, shiny('#33203f', 0.6), x + dx, y + dy)
+    for t in (-1, 1):
+        ball((x, y, 0.15 + t * 0.01), (0.22, 0.032, 0.03), thread, t * math.pi / 4)
+
+# The tagline, on a strip of felt.
+strip = [(-5.0, -1.62), (5.0, -1.62), (4.62, -2.1), (5.0, -2.58), (-5.0, -2.58), (-4.62, -2.1)]
 
 
 def flat(points, z, depth, soft, material):
@@ -192,10 +234,10 @@ def flat(points, z, depth, soft, material):
     o = bpy.data.objects.new('strip', d); o.location.z = z; scene.collection.objects.link(o)
 
 
-flat(strip, 0.5, 0.03, 0.05, felt(PINK))
-stitches([Vector((x, y, 0)) for x, y in ((-4.7, -1.6), (4.7, -1.6))], 0.58, 0.15, 0.1, 0.022, False)
-stitches([Vector((x, y, 0)) for x, y in ((-4.7, -2.36), (4.7, -2.36))], 0.58, 0.15, 0.1, 0.022, False)
-text('A LITTLE LANDER JOURNEY', 0.69, 0.0, 0.02, 0.014, 0, (0, -2.2, 0.62), felt('#fff6e4', 2, bump=0.4), 1.06)
+flat(strip, 0.5, 0.03, 0.05, felt('#6b3fa0'))
+stitches([Vector((x, y, 0)) for x, y in ((-4.6, -1.72), (4.6, -1.72))], 0.58, 0.15, 0.1, 0.022, False)
+stitches([Vector((x, y, 0)) for x, y in ((-4.6, -2.48), (4.6, -2.48))], 0.58, 0.15, 0.1, 0.022, False)
+text('BIG HEAD, TINY JUMPS', 0.74, 0.0, 0.03, 0.004, 0, (0, -2.34, 0.62), felt('#fff6e4', 2, bump=0.4), 1.06)
 
 # One warm lamp, up and to the left, and a cool one to fill the shadows.
 for kind, place, size, power, color in (('AREA', (-7, 9, 13), 5, 4300, '#ffe9c8'), ('AREA', (9, -3, 12), 9, 900, '#a9c4ff'), ('AREA', (0, -10, 7), 8, 380, '#ffc0d0')):
@@ -204,8 +246,8 @@ for kind, place, size, power, color in (('AREA', (-7, 9, 13), 5, 4300, '#ffe9c8'
     o.rotation_euler = (Vector((0, -0.4, 0)) - o.location).to_track_quat('-Z', 'Y').to_euler()
 scene.world = bpy.data.worlds.new('room'); scene.world.use_nodes = True
 scene.world.node_tree.nodes['Background'].inputs[0].default_value = (0.32, 0.34, 0.45, 1); scene.world.node_tree.nodes['Background'].inputs[1].default_value = 0.6
-cam = bpy.data.cameras.new('camera'); cam.type, cam.ortho_scale = 'ORTHO', 11.3
-o = bpy.data.objects.new('camera', cam); o.location = (-0.06, 0.72, 20); scene.collection.objects.link(o); scene.camera = o
+cam = bpy.data.cameras.new('camera'); cam.type, cam.ortho_scale = 'ORTHO', 12.0
+o = bpy.data.objects.new('camera', cam); o.location = (-0.06, 0.735, 20); scene.collection.objects.link(o); scene.camera = o
 
 scene.render.engine = 'CYCLES'
 prefs = bpy.context.preferences.addons['cycles'].preferences

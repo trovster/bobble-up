@@ -1,13 +1,35 @@
 import { BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
-import type { Material } from 'three'
+import type { Material, MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fabric, plain } from './Fabric.ts'
 import type { Kind } from './Fabric.ts'
-import type { PropName } from './Look.ts'
 
 const TAU = Math.PI * 2
 /** Repeatable wobble for a position: a few sines, so the same thing is always the same shape. */
 const wobble = (x: number, y: number, z: number, f: number) => Math.sin(x * f + 1.3 * Math.sin(y * f * 0.7)) * Math.sin(y * f * 1.1 + 2) * Math.sin(z * f * 0.9 + 1.7 * Math.sin(x * f * 0.6))
+
+/** A curved outline, written like an SVG path: M, L, C and Z only. */
+function path(d: string) {
+  const shape = new Shape(), n = d.match(/[MLCZ]|-?[\d.]+/g)!
+  const next = () => Number(n.shift())
+  for (let c = n.shift(); c; c = n.shift()) {
+    if (c === 'M') shape.moveTo(next(), next())
+    else if (c === 'L') shape.lineTo(next(), next())
+    else if (c === 'C') shape.bezierCurveTo(next(), next(), next(), next(), next(), next())
+    else shape.closePath()
+  }
+  return shape
+}
+/** Lays a texture flat over a shape, a metre at a time, instead of stretching it to fit each side. */
+export function drape(g: BufferGeometry, scale = 1) {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv')
+  for (let i = 0; i < p.count; i++) {
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i))
+    if (ny > nx && ny > nz) uv.setXY(i, p.getX(i) / scale, -p.getZ(i) / scale)
+    else uv.setXY(i, (nx > nz ? p.getZ(i) : p.getX(i)) / scale, p.getY(i) / scale)
+  }
+  return g
+}
 
 /** Pushes a shape in and out, so it looks stuffed instead of machined. */
 export function stuff(g: BufferGeometry, amount: number, f: number, shag = 0) {
@@ -38,7 +60,7 @@ export function hem(r: number, y: number, count: number, length: number, thick: 
   }))!
 }
 
-const cache = new Map<string, Material>()
+const cache = new Map<string, MeshStandardMaterial>()
 export function cloth(kind: Kind, color: string, tile = 1, glow = 0) {
   const key = `${kind}${color}${tile}${glow}`
   if (!cache.has(key)) cache.set(key, fabric(kind, color, { tile, ...(glow ? { emissive: new Color(color), emissiveIntensity: glow } : {}) }))
@@ -76,7 +98,7 @@ export class Maker {
   }
 }
 
-const pompom = (r: number, x: number, y: number, z = 0) => stuff(new IcosahedronGeometry(r, 14), r * 0.05, 3 / r, r * 0.075).translate(x, y, z)
+export const pompom = (r: number, x: number, y: number, z = 0) => stuff(new IcosahedronGeometry(r, 14), r * 0.05, 3 / r, r * 0.075).translate(x, y, z)
 const trunk = (r: number, h: number) => new CylinderGeometry(r * 0.85, r, h, 12).translate(0, h / 2, 0)
 /** Felt with its hem cut in zigzags. */
 function skirt(r: number, h: number, y: number) {
@@ -85,13 +107,8 @@ function skirt(r: number, h: number, y: number) {
   g.computeVertexNormals()
   return g.translate(0, y + h / 2, 0)
 }
-function spiral(turns: number, r: number, cordR: number) {
-  const points: [number, number, number][] = []
-  for (let i = 0; i <= turns * 12; i++) { const t = i / 12, d = 0.12 + (r - cordR) * (t / turns); points.push([Math.cos(t * TAU) * d, Math.sin(t * TAU) * d, 0.12 * (1 - t / turns)]) }
-  return cord(points, cordR, false, turns * 44)
-}
-/** A closed loop of stitches along a wavy line round something, seen from the front. */
-function seam(points: [number, number, number][], every: number, thick: number) {
+/** Stitches along a wavy line, seen from the front. */
+export function seam(points: [number, number, number][], every: number, thick: number) {
   const curve = new CatmullRomCurve3(points.map(p => new Vector3(...p))), count = Math.max(2, Math.floor(curve.getLength() / every))
   return mergeGeometries(Array.from({ length: count }, (_, i) => {
     const at = curve.getPointAt((i + 0.5) / count), way = curve.getTangentAt((i + 0.5) / count)
@@ -99,7 +116,7 @@ function seam(points: [number, number, number][], every: number, thick: number) 
   }))!
 }
 
-const MAKE: Record<PropName, () => Group> = {
+const MAKE = {
   tree_pom: () => new Maker().add(cloth('wood', '#b98650', 1), trunk(0.24, 2.4))
     .add(cloth('felt', '#5f9a35', 3), pompom(1.55, 0, 3.4)).build(),
   tree_fir: () => new Maker().add(cloth('wood', '#a87645', 1), trunk(0.26, 1.3))
@@ -113,54 +130,34 @@ const MAKE: Record<PropName, () => Group> = {
     })
     return new Maker().add(cloth('felt', '#d8402f', 2), cap).add(cloth('felt', '#fbf1da', 2), ...spots, lathe([[0.42, 0], [0.32, 0.5], [0.36, 1.2]], 18)).build()
   },
-  mesa: () => {
-    const slab = (w: number, h: number, y: number, x: number) => stuff(new CylinderGeometry(w * 0.46, w * 0.5, h, 34, 6).scale(1, 1, 0.62), 0.16, 1.1).translate(x, y + h / 2, 0)
-    const ring = (w: number, y: number, x: number) => mergeGeometries(Array.from({ length: Math.round(w * 2.2) }, (_, i, ) => {
-      const a = (i / Math.round(w * 2.2)) * Math.PI
-      return new CapsuleGeometry(0.07, 0.36, 2, 5).translate(x + Math.cos(a) * w * 0.49, y, Math.sin(a) * w * 0.49 * 0.62 + 0.09)
-    }))!
-    return new Maker().add(cloth('hessian', '#c4602f', 3), slab(8.6, 2.2, 0, 0)).add(cloth('suede', '#e08a4a', 2), slab(6.8, 1.9, 2.1, 0.5))
-      .add(cloth('hessian', '#9e4326', 3), slab(4.8, 1.7, 3.9, 0.1)).add(cloth('felt', '#fff0d2'), ring(8.3, 2.15, 0), ring(6.5, 3.95, 0.5)).build()
-  },
-  boulder: () => new Maker().add(cloth('suede', '#b85a30', 2), stuff(ball(1.25).scale(1, 0.72, 0.8), 0.13, 1.7).translate(0, 0.75, 0))
-    .add(cloth('felt', '#ffe9c8'), seam([[-1, 0.5, 0.62], [-0.5, 1, 0.86], [0.2, 1.05, 0.95], [0.9, 0.62, 0.72]], 0.3, 0.045)).build(),
-  cactus: () => {
-    const lobe = (r: number, h: number, x: number, y: number) => { const g = new SphereGeometry(r, 40, 20).scale(1, h, 1), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) { const k = 1 + 0.09 * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 8); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) } g.computeVertexNormals(); return g.translate(x, y, 0) }
-    const maker = new Maker().add(cloth('felt', '#d9808a', 2), lobe(0.8, 1.75, 0, 1.3), lobe(0.42, 1.5, 1, 1.75), lobe(0.36, 1.4, -0.95, 1.45))
-    const pins: [number, number, number, string][] = [[0, 2.7, 0, '#f6f1e4'], [0.35, 2.4, 0.9, '#f0b63a'], [-0.4, 2.2, 0.75, '#37a39a'], [1.05, 2.5, 0.2, '#f6f1e4'], [-1.2, 2.05, 0.3, '#f0b63a']]
-    for (const [x, y, lean, color] of pins) maker.add(hard('#d8dadd', 0.25, 0.9), new CylinderGeometry(0.03, 0.03, 0.7, 6).translate(0, 0.35, 0).rotateZ(-lean * Math.sign(x || 1) * 0.6).translate(x, y, 0.3)).add(hard(color, 0.2), ball(0.12, 12).translate(x + Math.sin(lean * 0.6) * 0.7 * Math.sign(x || 1), y + Math.cos(lean * 0.6) * 0.7, 0.3))
+  balloon: () => {
+    // Patchwork: gores of two colours, with a seam between each.
+    const maker = new Maker(), gores = 12, side: [number, number][] = [[0.42, -2.3], [0.7, -1.9], [1.5, -0.9], [1.95, 0.2], [1.85, 1.1], [1.3, 1.9], [0.6, 2.3], [0.01, 2.4]]
+    for (let i = 0; i < gores; i++) maker.add(cloth('felt', ['#e8563f', '#f6c244', '#3f9aa6'][i % 3]!, 2), new LatheGeometry(side.map(p => new Vector2(...p)), 5, (i / gores) * TAU, TAU / gores))
+    for (let i = 0; i < gores; i++) maker.add(cloth('felt', '#fff3dc', 2), seam(side.slice(0, 7).map(([r, y]) => [r + 0.03, y, 0]), 0.36, 0.04).rotateY((i / gores) * TAU))
+    maker.add(cloth('hessian', '#b98246', 1), new CylinderGeometry(0.46, 0.36, 0.62, 18).translate(0, -3.5, 0)).add(cloth('cord', '#8a5a2c', 2), new TorusGeometry(0.46, 0.07, 8, 22).rotateX(Math.PI / 2).translate(0, -3.2, 0))
+    for (const x of [-0.36, 0.36]) for (const z of [-0.2, 0.2]) maker.add(hard('#5a4030', 0.9), new CylinderGeometry(0.02, 0.02, 1, 5).translate(x, -2.75, z))
     return maker.build()
   },
-  wool: () => {
-    const yarn = (r: number, x: number, y: number, z: number, turn: number) => stuff(ball(r, 34), r * 0.03, 2 / r).rotateX(turn).rotateZ(turn * 1.7).translate(x, y, z)
-    return new Maker().add(cloth('cord', '#e9b45c', 1.4), yarn(1.7, -1.6, 0.6, 0, 0.5), yarn(1, 3.1, 0.1, 0.7, 2))
-      .add(cloth('cord', '#fbeed2', 1.4), yarn(1.95, 1.1, 1, -0.5, 1.2), yarn(1.05, -3.3, 0, 0.5, 2.6)).add(cloth('cord', '#c4573a', 1.4), yarn(1.1, -0.2, -0.2, 1.4, 0.2)).build()
-  },
-  swirl: () => new Maker().add(cloth('cord', '#c1452f', 3), spiral(4, 3, 0.32)).add(cloth('cord', '#fbe9c4', 3), spiral(4, 3, 0.2).rotateZ(Math.PI).translate(0, 0, 0.14)).build(),
-  volcano: () => {
-    const cone = stuff(new CylinderGeometry(1.35, 4.8, 6.4, 40, 14, true).scale(1, 1, 0.7), 0.24, 0.9).translate(0, 3.2, 0)
-    const run = (x: number, w: number) => cord([[x * 0.24, 6.4, 1.05], [x * 0.5 + w, 4.6, 1.75], [x * 0.75 - w, 2.6, 2.5], [x, 0.2, 3.35]], 0.09)
-    return new Maker().add(cloth('felt', '#30272f', 3), cone).add(hard('#ff5512', 0.6, 0, 1.1), run(-2.6, 0.3), run(-0.3, -0.35), run(2.3, 0.25), stuff(ball(1.3, 20).scale(1, 0.35, 0.7), 0.1, 3).translate(0, 6.3, 0)).build()
-  },
-  spire: () => {
-    const shards: [number, number][][] = [[[-1.9, 0], [-1.5, 4.4], [-1, 5.6], [-0.7, 3.4], [-0.3, 0]], [[-0.8, 0], [-0.5, 5.4], [0.25, 8], [0.7, 4.8], [1, 0]], [[0.5, 0], [0.9, 3.4], [1.6, 4.9], [1.7, 2.4], [2, 0]]]
-    const maker = new Maker()
-    shards.forEach((s, i) => {
-      maker.add(cloth('felt', ['#3c2c3c', '#2a2229', '#3c2c3c'][i]!, 0.5), cut(s, 0.7).translate(0, 0, i === 1 ? -0.4 : 0.2))
-      maker.add(hard('#ff7a26', 0.6, 0, 2.2), seam(s.map(([x, y]) => { const c = (s[0]![0] + s[4]![0]) / 2; return [c + (x - c) * 0.72, y * 0.93 + 0.1, i === 1 ? -0.02 : 0.58] }), 0.5, 0.05))
-    })
-    return maker.build()
-  },
-  rosette: () => {
-    const petals = [[1.05, 0], [0.78, 0.16], [0.5, 0.3]].flatMap(([r, z], ring) => Array.from({ length: 7 - ring }, (_, i) => ball(r! * 0.5, 14).scale(1, 1, 0.4).translate(0, r!, z!).rotateZ((i / (7 - ring)) * TAU + ring)))
-    return new Maker().add(cloth('suede', '#a8467c', 2), ...petals.map(p => p.translate(0, 2.8, 0))).add(hard('#ffc04a', 0.3), ball(0.34, 14).translate(0, 2.8, 0.5))
-      .add(hard('#5c4a55', 0.4, 0.5), cord([[0, 0, 0], [0.12, 1, 0], [-0.08, 2, 0], [0, 2.6, 0]], 0.06)).build()
-  },
+  kite: () => new Maker().add(cloth('felt', '#e8563f', 0.7), cut([[0, 1.5], [0, -1.7], [-1.1, 0.4]], 0.1, 0.03)).add(cloth('felt', '#f6c244', 0.7), cut([[0, 1.5], [1.1, 0.4], [0, -1.7]], 0.1, 0.03))
+    .add(cloth('felt', '#fff3dc', 2), seam([[-0.95, 0.42, 0.07], [0.95, 0.42, 0.07]], 0.26, 0.03), seam([[0, 1.25, 0.07], [0, -1.4, 0.07]], 0.26, 0.03))
+    .add(hard('#fff3dc', 0.9), cord([[0, -1.7, 0], [0.3, -2.4, 0], [-0.2, -3.1, 0], [0.2, -3.9, 0]], 0.03))
+    .add(cloth('felt', '#3f9aa6', 1), ...[[0.28, -2.4], [-0.18, -3.1], [0.2, -3.8]].map(([x, y]) => cut([[-0.32, 0.18], [0, 0], [0.32, 0.18], [0.32, -0.18], [0, 0], [-0.32, -0.18]], 0.07, 0.02).translate(x!, y!, 0))).build(),
+  sock: () => new Maker().add(cloth('knit', '#e8563f', 0.5), cut(path('M-.4 0 L.4 0 L.42 -1.5 C.5 -1.75 1.2 -1.8 1.2 -2.2 C1.2 -2.55 .9 -2.6 .5 -2.6 C-.1 -2.6 -.42 -2.4 -.42 -1.9 Z'), 0.26, 0.1)).add(cloth('cord', '#fff3dc', 1), cut([[-0.46, 0.02], [0.46, 0.02], [0.46, -0.42], [-0.46, -0.42]], 0.34, 0.08))
+    .add(cloth('felt', '#fff3dc', 2), seam([[-0.3, -1.9, 0.14], [-0.05, -1.7, 0.14], [0.25, -1.85, 0.14]], 0.17, 0.03), seam([[0.75, -1.95, 0.14], [0.7, -2.2, 0.14], [0.8, -2.45, 0.14]], 0.17, 0.03)).build(),
+  shirt: () => new Maker().add(cloth('felt', '#4aa3b5', 0.4), cut([[-0.45, 0], [-0.2, -0.16], [0.2, -0.16], [0.45, 0], [1.5, -0.7], [1.15, -1.3], [0.8, -1.05], [0.82, -2.6], [-0.82, -2.6], [-0.8, -1.05], [-1.15, -1.3], [-1.5, -0.7]], 0.16, 0.05))
+    .add(cloth('felt', '#fff3dc', 2), seam([[-0.7, -2.4, 0.09], [0.7, -2.4, 0.09]], 0.24, 0.03), seam([[-1.32, -0.75, 0.09], [-1.05, -1.17, 0.09]], 0.2, 0.03), seam([[1.05, -1.17, 0.09], [1.32, -0.75, 0.09]], 0.2, 0.03)).add(hard('#f6c244', 0.3), ...[-0.6, -1.1, -1.6].map(y => ball(0.09, 10).scale(1, 1, 0.5).translate(0, y, 0.09))).build(),
+  hanky: () => new Maker().add(cloth('felt', '#f6c244', 0.5), cut([[-0.85, 0], [0.85, 0], [0.9, -1.6], [-0.9, -1.6]], 0.08, 0.03)).add(cloth('felt', '#e8563f', 2), seam([[-0.72, -0.15, 0.05], [0.72, -0.15, 0.05]], 0.22, 0.03), seam([[-0.75, -1.45, 0.05], [0.75, -1.45, 0.05]], 0.22, 0.03), seam([[-0.74, -0.3, 0.05], [-0.76, -1.3, 0.05]], 0.22, 0.03), seam([[0.74, -0.3, 0.05], [0.76, -1.3, 0.05]], 0.22, 0.03)).build(),
+  peg: () => new Maker().add(cloth('wood', '#e2b678', 1), new CylinderGeometry(0.07, 0.09, 0.62, 8), ball(0.12, 10).translate(0, 0.32, 0)).build(),
+  moon: () => new Maker().add(cloth('felt', '#fbe3a0', 0.5), cut(path('M.6 2 C-1 2 -2 1 -2 0 C-2 -1 -1 -2 .6 -2 C-.3 -1.4 -.7 -.7 -.7 0 C-.7 .7 -.3 1.4 .6 2 Z'), 0.5, 0.18)).add(cloth('felt', '#fff8e4', 2), seam([[-0.1, 1.65, 0.27], [-1.3, 1.1, 0.27], [-1.72, 0, 0.27], [-1.3, -1.1, 0.27], [-0.1, -1.65, 0.27]], 0.32, 0.045)).build(),
+  star: () => new Maker().add(hard('#d5dce6', 0.3, 0.7), star(0.8)).build(),
+  patch: () => new Maker().add(cloth('felt', '#ffd97a', 0.8), cut(Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU + Math.PI / 2, r = i % 2 ? 0.42 : 0.95; return [Math.cos(a) * r, Math.sin(a) * r] as [number, number] }), 0.2, 0.07)).add(cloth('felt', '#fff8e4', 2), seam([[0, 0.55, 0.12], [0, -0.3, 0.12]], 0.2, 0.03), seam([[-0.42, 0.12, 0.12], [0.42, 0.12, 0.12]], 0.2, 0.03)).build(),
   cloud: () => {
     const puffs: [number, number, number, number][] = [[1.5, 0, 0.2, 0], [1.15, -1.6, -0.2, 0.2], [1.2, 1.55, -0.15, 0.1], [0.8, -2.7, -0.45, 0], [0.85, 2.7, -0.4, 0], [0.9, 0.7, -0.5, 0.7]]
-    return new Maker().add(cloth('felt', '#fffaf0', 2), ...puffs.map(([r, x, y, z]) => stuff(new IcosahedronGeometry(r, 9), r * 0.12, 2.4 / r, r * 0.03).translate(x, y, z))).build()
+    return new Maker().add(cloth('felt', '#fffaf0', 2), ...puffs.map(([r, x, y, z]) => stuff(new IcosahedronGeometry(r, 7), r * 0.12, 2.4 / r, r * 0.03).translate(x, y, z))).build()
   },
 }
+export type PropName = keyof typeof MAKE
 const made = new Map<string, Group>()
 /** A copy of a prop. Copies share their shapes. */
 export function prop(name: PropName, tint?: string) {
@@ -173,8 +170,8 @@ export function prop(name: PropName, tint?: string) {
   return made.get(key)!.clone()
 }
 
-/** A folded tin star, a wooden bead, or something from the kit, to hang on a thread. */
-export function star(r: number) {
+/** A folded tin star. */
+function star(r: number) {
   const points: number[] = [], tip = (i: number, k: number) => { const a = (i / 10) * TAU + Math.PI / 2; return [Math.cos(a) * k, Math.sin(a) * k, 0] }
   for (let i = 0; i < 10; i++) for (const z of [0.28, -0.28]) {
     const a = tip(i, i % 2 ? r * 0.42 : r), b = tip(i + 1, i % 2 ? r : r * 0.42), c = [0, 0, z * r]
@@ -185,4 +182,3 @@ export function star(r: number) {
   g.computeVertexNormals()
   return g
 }
-export { MAKE as PROPS, seam, spiral, TorusGeometry }

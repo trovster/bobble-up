@@ -1,8 +1,8 @@
 @import '@fontsource-variable/grandstander/index.css';
 
 :root {
-  --navy: #1a2145;
-  --ink: #2a2140;
+  --plum: #3a1d4a;
+  --ink: #33203f;
   --cream: #fff3dc;
   --pink: #f0397a;
   --gold: #ffc531;
@@ -13,18 +13,16 @@
   --left: env(safe-area-inset-left, 0px);
   font: 600 17px/1.35 'Grandstander Variable', system-ui, sans-serif;
   color: var(--ink);
-  background: var(--navy);
+  background: var(--plum);
 }
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; height: 100dvh; margin: 0; overflow: hidden; }
 body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#app { position: fixed; inset: 0; overflow: hidden; touch-action: none; --cloth: #5f9a3a; }
+#app { position: fixed; inset: 0; overflow: hidden; touch-action: none; --cloth: #f0397a; }
 .standalone #app { position: absolute; height: var(--app-h, 100%); }
-[data-planet='mars'] { --cloth: #c85a2c !important; }
-[data-planet='jupiter'] { --cloth: #d59a4c !important; }
-[data-planet='venus'] { --cloth: #7a2f48 !important; }
 #scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 h1, h2, p, dl, dd { margin: 0; }
+p { text-wrap: balance; }
 svg { display: block; }
 .sprite { position: absolute; width: 0; height: 0; }
 [hidden] { display: none !important; }
@@ -48,61 +46,76 @@ button:active { translate: 0 2px; scale: 0.97; box-shadow: inset 0 3px 7px rgb(0
 .round { width: 50px; height: 50px; border-radius: 50%; }
 .round svg { width: 28px; height: 28px; }
 
-/* Title */
-#title { position: absolute; inset: 0; pointer-events: none; text-align: center; transition: opacity 0.3s, visibility 0.3s; }
+.big:disabled { --piece: #cdb9a0; color: #6a5648; text-shadow: none; cursor: default; filter: none; translate: none; scale: none; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Title: the logo above the doll and the choices below, or both beside it on a wide screen. */
+#title { position: absolute; inset: 0; pointer-events: none; text-align: center; transition: opacity 0.25s, visibility 0.25s; }
 #title button { pointer-events: auto; }
-.logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(78vw, 460px, 90vh); height: auto; transition: top 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s, width 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s; }
-.choose { position: absolute; left: calc(12px + var(--left)); right: calc(12px + var(--right)); bottom: calc(clamp(14px, 4vh, 40px) + var(--bottom)); display: grid; justify-items: center; gap: 16px; opacity: 0; transition: opacity 0.6s 0.7s; }
-.planet { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; }
-.label { width: min(62vw, 320px); padding: 13px 22px 11px; line-height: 1.25; }
+/* --clear is the space above the logo: past the buttons at the top right, if it's wide enough to reach them. The doll fits between .stand and .choose. */
+#title { --wide: min(80vw, 560px, 41vh); --clear: calc(var(--top) + 1.5vh); }
+@media (max-width: 720px) { #title { --clear: calc(var(--top) + 68px); } }
+.stand { position: absolute; top: calc(var(--clear) + var(--wide) * 0.6); }
+.logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(78vw, 460px, 90vh); height: auto; transition: left 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s, top 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s, width 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s; }
+.choose { position: absolute; left: calc(12px + var(--left)); right: calc(12px + var(--right)); bottom: calc(clamp(14px, 3vh, 36px) + var(--bottom)); display: grid; grid-template-columns: 100%; justify-items: center; gap: 14px; opacity: 0; transition: opacity 0.6s 0.7s; }
+.head { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; }
+.label { width: min(62vw, 320px); padding: 13px 18px 11px; line-height: 1.25; }
 .label strong { display: block; font-size: 29px; font-weight: 800; line-height: 1.1; }
 .label span { display: block; }
-#best { color: #b91c5a; font-weight: 700; }
+.tally { display: flex; gap: 20px; min-height: 26px; color: #fff; font-weight: 700; text-shadow: 0 2px 0 rgb(30 12 40 / 0.6), 0 0 10px rgb(30 12 40 / 0.6); }
+.tally span, .found { display: flex; align-items: center; gap: 6px; }
+.tally svg, .found svg { width: 24px; height: 24px; margin-top: -3px; }
 #best:empty { display: none; }
 #app:not(:has(#splash:not(.done))) {
-  .logo { width: min(78vw, 540px, calc((var(--nose) - var(--top) - 22px) / 0.6)); top: calc((var(--nose) + var(--top)) / 2); }
+  .logo { width: var(--wide); top: calc(var(--clear) + var(--wide) * 0.3); }
   .choose { opacity: 1; }
 }
 @media (min-aspect-ratio: 1) {
-  .choose { gap: 12px; }
+  .choose { right: auto; width: calc(50% - var(--left)); bottom: calc(clamp(12px, 7vh, 80px) + var(--bottom)); }
+  .label { width: min(27vw, 320px); }
+  #app:not(:has(#splash:not(.done))) .logo { left: calc(25% + var(--left) / 2 + 6px); width: min(46vw, 84vh, 760px); top: calc(33% + var(--top) / 2); }
 }
 #app:not([data-state='title']) #title { opacity: 0; visibility: hidden; }
 
 /* Playing */
 #hud { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s, visibility 0.25s; }
 #app:not([data-state='playing'], [data-state='crashed']) #hud { opacity: 0; visibility: hidden; }
-.score { position: absolute; left: calc(18px + var(--left)); top: calc(14px + var(--top)); color: #fff; text-shadow: 0 2px 0 rgb(20 12 40 / 0.55), 0 0 12px rgb(20 12 40 / 0.6); line-height: 1; }
+.score { position: absolute; left: calc(18px + var(--left)); top: calc(14px + var(--top)); color: #fff; text-shadow: 0 2px 0 rgb(30 12 40 / 0.6), 0 0 12px rgb(30 12 40 / 0.65); line-height: 1; }
 .score strong { display: block; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
 #goal { font-size: 18px; font-weight: 700; }
-#zip { position: absolute; left: 50%; top: calc(16px + var(--top)); translate: -50%; width: 260px; height: 46px; }
-@media (max-width: 620px) { #zip { left: calc(14px + var(--left)); translate: none; top: calc(86px + var(--top)); width: 226px; height: 40px; } }
+.found { margin-top: 6px; font-size: 20px; }
+#bobble { position: absolute; left: 50%; top: calc(18px + var(--top)); translate: -50%; display: flex; gap: 6px; filter: drop-shadow(0 2px 3px rgb(30 12 40 / 0.5)); }
+#bobble svg { width: 38px; height: 38px; color: rgb(58 29 74 / 0.42); transition: color 0.2s, scale 0.35s cubic-bezier(0.3, 2.2, 0.6, 1); scale: 0.7; }
+#bobble .on { color: var(--gold); scale: 1; }
+#bobble .on + .on { color: #ff8a3c; }
+/* On a phone the tape measures are at the very edges. */
+@media (max-width: 620px) {
+  .score { left: calc(max(10.5vw, 14px) + var(--left)); } .score strong { font-size: 38px; }
+  #bobble { left: auto; right: calc(10.5vw + var(--right)); top: calc(74px + var(--top)); translate: none; }
+}
 .top { position: absolute; top: calc(14px + var(--top)); right: calc(14px + var(--right)); display: flex; gap: 12px; }
 #app:not([data-state='playing']) #pause { display: none; }
+#tilt[aria-pressed='true'] { --piece: var(--gold); }
 .off, [aria-pressed='true'] .on { display: none; }
 [aria-pressed='true'] .off { display: block; }
 
-.ahead { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; display: grid; place-items: center; align-content: center; border-radius: 50%; background: var(--gold) var(--felt) 0 0 / 160px; background-blend-mode: soft-light; box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.5), 0 5px 12px rgb(0 0 0 / 0.35); opacity: 0; transition: opacity 0.2s; }
-.ahead[data-show] { opacity: 1; }
-.ahead svg { width: 24px; height: 24px; margin-bottom: -2px; }
-.ahead b { font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap; }
-#toast { position: absolute; left: 0; right: 0; top: 24%; text-align: center; color: var(--gold); font-size: clamp(30px, 6vw, 46px); font-weight: 800; text-shadow: 0 3px 0 rgb(60 10 40 / 0.7), 0 0 22px rgb(20 12 40 / 0.6); opacity: 0; scale: 0.7; transition: opacity 0.18s, scale 0.3s cubic-bezier(0.3, 1.8, 0.6, 1); }
+#toast { position: absolute; left: 12px; right: 12px; top: 22%; text-align: center; color: var(--gold); font-size: clamp(30px, 6vw, 48px); line-height: 1.1; font-weight: 800; text-shadow: 0 3px 0 rgb(70 10 50 / 0.75), 0 0 22px rgb(30 12 40 / 0.7); opacity: 0; scale: 0.7; transition: opacity 0.18s, scale 0.3s cubic-bezier(0.3, 1.8, 0.6, 1); }
 #toast[data-show] { opacity: 1; scale: 1; }
-#hint { position: absolute; left: 50%; translate: -50%; bottom: calc(24px + var(--bottom)); width: max-content; max-width: calc(100% - 32px); padding: 9px 20px 7px; border-radius: 24px; background: rgb(26 21 50 / 0.72); color: #fff; font-size: clamp(15px, 4.2vw, 18px); text-align: center; opacity: 0; transition: opacity 0.3s; }
+#hint { position: absolute; left: 50%; translate: -50%; bottom: calc(24px + var(--bottom)); width: max-content; max-width: calc(100% - 32px); padding: 9px 20px 7px; border-radius: 24px; background: rgb(42 18 54 / 0.78); color: #fff; font-size: clamp(15px, 4.2vw, 18px); text-align: center; text-wrap: balance; opacity: 0; transition: opacity 0.3s; }
 #hint[data-show] { opacity: 1; }
 #hint:empty { display: none; }
 
-/* The right half burns and the left half nudges. The buttons only show where. */
+/* Each half of the screen steers that way. The buttons only show where. */
 #thumbs { display: none; position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .touch #thumbs { display: block; }
-.key { --piece: rgb(255 243 220 / 0.9); position: absolute; bottom: calc(22px + var(--bottom)); width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: 0.86; box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.6), inset 0 -4px 6px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.32); transition: scale 0.08s, opacity 0.1s; }
-.key svg { width: 42px; height: 42px; }
+.key { --piece: rgb(255 243 220 / 0.85); position: absolute; bottom: calc(20px + var(--bottom)); width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: 0.6; box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.6), inset 0 -4px 6px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.32); transition: scale 0.08s, opacity 0.1s; }
+.key svg { width: 40px; height: 40px; }
 .key.left { left: calc(18px + var(--left)); }
-.key.right { left: calc(108px + var(--left)); }
-.key.up { --piece: var(--pink); right: calc(20px + var(--right)); width: 98px; height: 98px; color: #fff; }
-.key.up svg { width: 56px; height: 56px; }
+.key.right { right: calc(18px + var(--right)); }
 .key.held { scale: 0.92; opacity: 1; box-shadow: inset 0 4px 9px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.3); }
-.touch #hint { bottom: calc(136px + var(--bottom)); }
-@media (min-aspect-ratio: 1) { .touch #hint { bottom: calc(24px + var(--bottom)); max-width: calc(100% - 440px); } }
+.tilting .key { display: none; }
+.touch #hint { bottom: calc(108px + var(--bottom)); }
+@media (min-aspect-ratio: 1) { .touch #hint { bottom: calc(24px + var(--bottom)); max-width: calc(100% - 240px); } }
 
 /* Cards */
 .screen { position: absolute; inset: 0; display: flex; padding: calc(14px + var(--top)) calc(14px + var(--right)) calc(14px + var(--bottom)) calc(14px + var(--left)); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
@@ -122,6 +135,9 @@ h2 { font-size: 34px; font-weight: 800; line-height: 1.1; color: #c01f5e; }
 .card dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0 5px; border-top: 2px dotted rgb(42 33 64 / 0.22); }
 .card dt { color: #6b5a72; }
 .card dd { font-weight: 800; text-align: right; }
+#news { margin: -6px 0 14px; color: #6b5a72; }
+#news:empty { display: none; }
+#news.fresh { padding: 8px 12px 6px; border-radius: 14px; background: var(--gold); color: var(--ink); font-weight: 800; }
 .card .how { grid-template-columns: 1fr; margin: 12px 0 10px; }
 .card .big { width: 100%; }
 #paused p { margin-bottom: 16px; }
@@ -132,18 +148,22 @@ h2 { font-size: 34px; font-weight: 800; line-height: 1.1; color: #c01f5e; }
 .for-touch, .touch .for-keys { display: none !important; }
 .touch .for-touch { display: grid !important; }
 kbd { display: inline-block; min-width: 1.8em; padding: 2px 0.45em 0; border: 1px solid rgb(42 33 64 / 0.3); border-bottom-width: 3px; border-radius: 7px; background: #fffaf0; font: inherit; font-size: 15px; text-align: center; }
-@media (min-width: 700px) and (min-height: 700px) { .choose, .card { zoom: 1.2; } }
+@media (min-width: 700px) and (min-height: 700px) { .choose > *, .card { zoom: 1.2; } }
 @media (max-height: 480px) {
-  .choose { grid-auto-flow: column; justify-content: center; align-items: center; gap: 22px; }
-  .label { width: auto; min-width: 190px; padding: 9px 20px 6px; }
-  .label strong { font-size: 24px; }
+  .choose { gap: 8px; }
+  .label { padding: 9px 14px 6px; font-size: 15px; }
+  .label strong { font-size: 23px; }
+  .tally { min-height: 0; font-size: 15px; }
+  #app:not(:has(#splash:not(.done))) .logo { width: min(42vw, 78vh); top: 29%; }
   .card { width: min(58vw, 520px); padding: 16px 24px 18px; }
   .far { margin: 0; } .far strong { font-size: 44px; }
   .card dl { margin: 4px 0 10px; }
   #results dl { grid-template-columns: repeat(4, auto); }
   #results dl div { flex-direction: column; gap: 0; align-items: center; }
   h2 { font-size: 28px; }
-  .big { min-height: 50px; }
+  .big { min-height: 48px; }
+  #news { margin: -4px 0 8px; }
+  .score strong { font-size: 36px; }
 }
 
 /* A cloth with a scalloped edge is drawn up over the picture, then off the top. */

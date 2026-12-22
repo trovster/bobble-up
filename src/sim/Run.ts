@@ -10,7 +10,7 @@ export const TUNE = {
   gravity: G, jump: rise(3.3), spring: rise(7.5), up: rise(14), fall: 22,
   speed: 9, push: 46, brake: 34,
   /** Half the width of the feet, and the ball that is its head. */
-  foot: 0.38, head: { y: 1.95, r: 0.85 },
+  foot: 0.38, head: { y: 2.2, r: 0.95 },
   /** The spring under the head: how fast it swings, how soon it settles, how hard a push throws it, and the most it can swing (radians) and still be steady. */
   wag: 10, settle: 0.3, throw: 0.8, steady: 0.2,
   /** Grows before it launches you. */

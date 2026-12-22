@@ -6,25 +6,25 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Rocket Hop" />
-    <meta name="application-name" content="Rocket Hop" />
-    <meta name="theme-color" content="#1a2145" />
-    <meta name="description" content="Burn. Drift. Land. Repeat. Hop a tiny knitted rocket between pads on four handmade planets. Burn, drift and land softly to go again." />
+    <meta name="apple-mobile-web-app-title" content="Bobble Up" />
+    <meta name="application-name" content="Bobble Up" />
+    <meta name="theme-color" content="#3a1d4a" />
+    <meta name="description" content="Big head, tiny jumps. Bounce a knitted doll with an enormous, wobbly head up an endless tower of cushions. Land steady to grow your bobble." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Rocket Hop: A Little Lander Journey" />
-    <meta property="og:title" content="Rocket Hop: A Little Lander Journey" />
-    <meta property="og:description" content="Burn. Drift. Land. Repeat." />
+    <meta property="og:site_name" content="Bobble Up" />
+    <meta property="og:title" content="Bobble Up" />
+    <meta property="og:description" content="Big head, tiny jumps." />
     <meta property="og:url" content="__SITE_URL__" />
     <meta property="og:image" content="__SITE_URL__assets/img/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Rocket Hop: A Little Lander Journey. A small knitted rocket with a pink felt nose hops between wooden pads on a felt planet." />
+    <meta property="og:image:alt" content="Bobble Up. A knitted doll with an enormous head and a pink bobble hat bounces up a tower of felt cushions." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Rocket Hop: A Little Lander Journey" />
-    <meta name="twitter:description" content="Burn. Drift. Land. Repeat." />
+    <meta name="twitter:title" content="Bobble Up" />
+    <meta name="twitter:description" content="Big head, tiny jumps." />
     <meta name="twitter:image" content="__SITE_URL__assets/img/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Rocket Hop: A Little Lander Journey. A small knitted rocket with a pink felt nose hops between wooden pads on a felt planet." />
+    <meta name="twitter:image:alt" content="Bobble Up. A knitted doll with an enormous head and a pink bobble hat bounces up a tower of felt cushions." />
     <link rel="canonical" href="__SITE_URL__" />
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%assets/ui/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%assets/ui/apple-touch-icon.png" />
@@ -72,17 +72,17 @@
     <link rel="apple-touch-startup-image" href="%BASE_URL%assets/startup/2732x2048.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
     <link rel="manifest" href="%BASE_URL%site.webmanifest" />
     <style>
-      html { background: #1a2145; }
+      html { background: #3a1d4a; }
       /* Matches the iOS launch images (scripts/startup-images.py). */
-      #splash { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; background: #1a2145; color: #fff3dc; font: 600 18px/1.4 system-ui, sans-serif; text-align: center; transition: opacity 0.4s, visibility 0.4s; }
+      #splash { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; background: #3a1d4a; color: #fff3dc; font: 600 18px/1.4 system-ui, sans-serif; text-align: center; transition: opacity 0.4s, visibility 0.4s; }
       #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
       #splash img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(78vw, 460px, 90vh); height: auto; }
-      #splash progress { position: absolute; left: 50%; top: calc(50% + min(78vw, 460px, 90vh) * 0.3 + 20px); translate: -50%; width: 140px; height: 6px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; -webkit-appearance: none; background: #36406f; }
+      #splash progress { position: absolute; left: 50%; top: calc(50% + min(78vw, 460px, 90vh) * 0.3 + 20px); translate: -50%; width: 140px; height: 6px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; -webkit-appearance: none; background: #5d3a70; }
       #splash progress::-webkit-progress-bar { background: none; }
       #splash progress::-webkit-progress-value { background: #f0397a; }
       #splash progress::-moz-progress-bar { background: #f0397a; }
     </style>
-    <title>Rocket Hop: A Little Lander Journey</title>
+    <title>Bobble Up</title>
     <script>
       // iPhones zoom in on a quick second tap, whatever touch-action, dblclick or the viewport tag say. Only cancelling the tap
       // stops it. That loses its click, so pass one on if it was on a control. Text boxes and menus are left alone.
@@ -106,27 +106,31 @@
     </script>
   </head>
   <body>
-    <div id="app" data-state="title" data-planet="earth">
-      <canvas id="scene" role="img" aria-label="A small knitted rocket among handmade planets"></canvas>
+    <div id="app" data-state="title">
+      <canvas id="scene" role="img" aria-label="A knitted doll with an enormous head, and a tower of felt cushions"></canvas>
 
       <svg class="sprite" aria-hidden="true">
         <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-        <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.500c.8 3.700 5.800 6 5.800 11.300A5.900 5.900 0 0 1 12 20a5.900 5.900 0 0 1-5.800-6.200c0-2.700 1.500-4 2.300-6 .9.600 1.400 1.400 1.600 2.300C11.400 8.300 12.200 5.600 12 2.500z" fill="currentColor"/></symbol>
         <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.500v11M15 6.500v11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
         <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
         <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M15.500 9.500l5 5M20.500 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-tilt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><rect x="8" y="5" width="8" height="14" rx="1.800" transform="rotate(24 12 12)"/><path d="M3 9.500a9.500 9.500 0 0 1 4-6M21 14.500a9.500 9.500 0 0 1-4 6"/></g></symbol>
+        <symbol id="i-button" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#ffc531" stroke="#b87a10" stroke-width="1.500"/><circle cx="12" cy="12" r="6.600" fill="none" stroke="#d9971c" stroke-width="1.300"/><g fill="#5a3410"><circle cx="9.900" cy="9.900" r="1.300"/><circle cx="14.100" cy="9.900" r="1.300"/><circle cx="9.900" cy="14.100" r="1.300"/><circle cx="14.100" cy="14.100" r="1.300"/></g></symbol>
+        <symbol id="i-bobble" viewBox="0 0 24 24"><path d="M12 1.500l2 2.300 2.900-1.100.7 3 3 .7-1.100 2.900 2.300 2.700-2.300 2 1.100 2.900-3 .7-.7 3-2.900-1.100-2 2.300-2-2.300-2.900 1.100-.7-3-3-.7 1.100-2.900-2.300-2 2.300-2.700L3.400 6.400l3-.7.7-3L10 3.800z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></symbol>
       </svg>
 
       <main id="title">
-        <h1><img class="logo" src="%BASE_URL%assets/ui/logo.webp" width="1200" height="720" alt="Rocket Hop: A Little Lander Journey" /></h1>
-        <div class="choose">
-          <div class="planet">
-            <button id="previous" class="round" type="button" aria-label="Previous planet"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
-            <p class="patch label" role="status"><strong id="name"></strong> <span id="feel"></span> <span id="best"></span></p>
-            <button id="next" class="round" type="button" aria-label="Next planet"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+        <h1><img class="logo" src="%BASE_URL%assets/ui/logo.webp" width="1200" height="720" alt="Bobble Up: Big head, tiny jumps." /></h1>
+        <i class="stand" id="stand"></i>
+        <div class="choose" id="choose">
+          <div class="head">
+            <button id="previous" class="round" type="button" aria-label="Previous head"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+            <p class="patch label" role="status"><strong id="name"></strong> <span id="line"></span></p>
+            <button id="next" class="round" type="button" aria-label="Next head"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
           </div>
-          <button id="go" class="big" type="button">Take off</button>
+          <button id="go" class="big" type="button">Bounce</button>
+          <p class="tally"><span id="best"></span><span><svg aria-hidden="true"><use href="#i-button"/></svg><b id="total"></b><span class="unseen"> buttons</span></span></p>
         </div>
       </main>
 
@@ -134,16 +138,17 @@
         <div id="thumbs" aria-hidden="true">
           <i class="key left"><svg><use href="#i-left"/></svg></i>
           <i class="key right"><svg><use href="#i-right"/></svg></i>
-          <i class="key up"><svg><use href="#i-flame"/></svg></i>
         </div>
-        <div class="score"><strong id="distance">0 m</strong><span id="goal"></span></div>
-        <canvas id="zip" role="meter" aria-label="Fuel" aria-valuemin="0" aria-valuemax="110" aria-valuenow="100"></canvas>
-        <div id="before" class="ahead" aria-hidden="true"><svg><use href="#i-left"/></svg><b></b></div>
-        <div id="after" class="ahead" aria-hidden="true"><svg><use href="#i-right"/></svg><b></b></div>
+        <div class="score">
+          <strong id="height">0 m</strong><span id="goal"></span>
+          <div class="found"><svg aria-hidden="true"><use href="#i-button"/></svg><b id="count">0</b><span class="unseen"> buttons</span></div>
+        </div>
+        <div id="bobble" role="meter" aria-label="Bobble" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><svg><use href="#i-bobble"/></svg><svg><use href="#i-bobble"/></svg><svg><use href="#i-bobble"/></svg></div>
         <p id="toast" role="status"></p>
         <p id="hint"></p>
       </div>
       <nav class="top" aria-label="Game">
+        <button id="tilt" class="round" type="button" aria-pressed="false" aria-label="Tilt to steer" hidden><svg aria-hidden="true"><use href="#i-tilt"/></svg></button>
         <button id="mute" class="round" type="button" aria-pressed="false" aria-label="Mute"><svg class="on" aria-hidden="true"><use href="#i-on"/></svg><svg class="off" aria-hidden="true"><use href="#i-off"/></svg></button>
         <button id="pause" class="round" type="button" aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
       </nav>
@@ -152,14 +157,15 @@
         <div class="card patch">
           <h2 id="end"></h2>
           <p id="advice"></p>
-          <p class="far"><strong id="far"></strong><em id="medal">New best!</em></p>
+          <p class="far"><strong id="high"></strong><em id="medal">New best!</em></p>
           <dl>
-            <div><dt>Best</dt><dd id="farBest"></dd></div>
-            <div><dt>Pads</dt><dd id="pads"></dd></div>
-            <div><dt>Flown</dt><dd id="flown"></dd></div>
-            <div><dt>Most flown</dt><dd id="flownBest"></dd></div>
+            <div><dt>Best</dt><dd id="highBest"></dd></div>
+            <div><dt>Buttons</dt><dd id="found"></dd></div>
+            <div><dt>Steady</dt><dd id="steady"></dd></div>
+            <div><dt>Bobble ups</dt><dd id="ups"></dd></div>
           </dl>
-          <div class="row"><button id="again" class="big" type="button">Go again</button><button id="planets" class="small" type="button">Planets</button></div>
+          <p id="news"></p>
+          <div class="row"><button id="again" class="big" type="button">Go again</button><button id="heads" class="small" type="button">Heads</button></div>
         </div>
       </section>
 
@@ -167,22 +173,20 @@
         <div class="card patch">
           <h2 id="paused-title">Paused</h2>
           <dl class="how for-touch">
-            <div><dt>Burn</dt><dd>Hold the right side</dd></div>
-            <div><dt>Nudge</dt><dd>Hold ‹ or › on the left</dd></div>
+            <div><dt>Steer</dt><dd>Hold the left or right side</dd></div>
           </dl>
           <dl class="how for-keys">
-            <div><dt>Burn</dt><dd><kbd>↑</kbd> <kbd>W</kbd> or <kbd>Space</kbd></dd></div>
-            <div><dt>Nudge</dt><dd><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></dd></div>
+            <div><dt>Steer</dt><dd><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></dd></div>
             <div><dt>Pause, mute</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
           </dl>
-          <p>Legs out means it's safe to land.</p>
+          <p>Land higher with a steady head and your bobble grows. Three grows and up you go. Moths eat it before they eat you.</p>
           <button id="resume" class="big" type="button">Carry on</button>
-          <div class="row"><button id="restart" class="small" type="button">Start again</button><button id="leave" class="small" type="button">Planets</button></div>
+          <div class="row"><button id="restart" class="small" type="button">Start again</button><button id="leave" class="small" type="button">Heads</button></div>
         </div>
       </section>
 
       <div id="wipe" aria-hidden="true"></div>
-      <div id="splash" role="status"><img src="%BASE_URL%assets/ui/logo.webp" width="1200" height="720" alt="Rocket Hop: A Little Lander Journey" /><progress max="1" value="0" aria-label="Loading"></progress></div>
+      <div id="splash" role="status"><img src="%BASE_URL%assets/ui/logo.webp" width="1200" height="720" alt="Bobble Up: Big head, tiny jumps." /><progress max="1" value="0" aria-label="Loading"></progress></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

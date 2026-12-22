@@ -38,36 +38,38 @@ try {
   const shot = async (file, clip, options = {}) => { writeFileSync(join(ROOT, file), Buffer.from((await send('Page.captureScreenshot', { format: 'png', clip, ...options })).data, 'base64')); console.log(file) }
   await send('Page.enable')
 
-  // The icon: the rocket on Earth, close up. iOS and Android cut their own corners.
-  await open('?planet=earth', 512, 512, 2)
+  // The icon: Bob's head, close up. iOS and Android cut their own corners.
+  await open('?head=bob', 512, 512, 2)
   await run(`(() => {
     game.tick = () => {}
     document.querySelectorAll('#title, .top').forEach(e => e.style.visibility = 'hidden')
-    const { stage, rocket } = game, { camera } = stage
-    rocket.root.rotation.z = -0.13; rocket.feel('open')
-    camera.position.set(0.12, 7, 9.7); camera.lookAt(0.12, 6.78, 0); stage.shine(0, 5, 12); stage.render(1.4)
+    const { stage, doll } = game, { camera } = stage
+    doll.update({ x: 0, y: 0, vx: 0, vy: 0, sway: 0.13, swinging: 0, bobble: 0, dt: 0.001, time: 0, calm: true }); doll.feel('open')
+    camera.position.set(0.2, 2.75, 8.1); camera.lookAt(0.2, 2.62, 0); stage.shine(0, 2.5, 12); stage.render(1.4)
   })()`)
   await sleep(300)
   await shot('brand/icon.png', { x: 0, y: 0, width: 512, height: 512, scale: 1 })
   for (const [name, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) execFileSync('sips', ['-z', size, size, join(ROOT, 'brand/icon.png'), '--out', join(ROOT, `public/assets/ui/${name}.png`)])
 
-  // The social card: the logo beside a hop.
-  await open('?planet=earth&seed=5&hop=0', 1200, 630, 1)
+  // The social card: the logo, which has the tagline on it, beside a climb.
+  await open('?seed=16&height=9&head=bob', 1200, 630, 1)
   await run(`(() => {
     const tick = game.tick.bind(game); game.tick = () => {}
-    const fly = (steps, up, side) => { game.input.read = () => ({ up, side }); for (let i = 0; i < steps; i++) tick(1 / 60) }
-    fly(1, false, 0); fly(66, true, 0); fly(26, true, 1)
+    Object.defineProperty(game.input, 'side', { get: () => 0 })
+    for (let i = 0; i < 20; i++) tick(1 / 60)
     document.querySelectorAll('#hud, .top').forEach(e => e.style.visibility = 'hidden')
-    const { stage, rocket } = game, { camera } = stage, { x, y } = rocket.root.position
-    rocket.feel('happy')
-    camera.position.set(x - 9, y - 0.6, 36); camera.lookAt(x - 9, y - 2.4, 0); stage.shine(x - 6, y - 4, 46); stage.render(1)
+    const { stage, doll, tower, scenery } = game, { camera } = stage, y = 13.2, d = 28, slope = Math.tan(camera.fov * Math.PI / 360)
+    const pose = { x: 0.2, y: 11.1, vx: 3, vy: 6, sway: 0.24, swinging: 0, bobble: 2, dt: 1 / 60, time: 1, calm: false }
+    for (let i = 0; i < 90; i++) doll.update(pose)
+    doll.feel('happy')
+    tower.update({ time: 1, dt: 0, low: y - 9, high: y + 9, settled: 99, calm: true })
+    scenery.update({ y, d, slope, aspect: 1200 / 630 * 1.6, time: 1, calm: true })
+    camera.position.set(-6.4, y + 1.2, d); camera.lookAt(-6.4, y, 0); stage.shine(-4, y, 30); stage.render(1)
     const logo = document.querySelector('.logo').cloneNode(); logo.className = ''
-    logo.style.cssText = 'position:absolute;z-index:8;left:52px;top:52px;width:650px;height:auto;filter:drop-shadow(0 8px 14px rgb(10 20 40 / 0.45))'
-    const line = document.createElement('p'); line.textContent = 'Burn. Drift. Land. Repeat.'
-    line.style.cssText = 'position:absolute;z-index:8;left:52px;top:474px;width:650px;text-align:center;color:#fff;font-size:49px;font-weight:800;text-shadow:0 3px 0 rgb(60 30 20 / 0.75),0 0 18px rgb(50 25 10 / 0.8)'
-    game.app.append(logo, line)
+    logo.style.cssText = 'position:absolute;z-index:8;left:36px;top:92px;width:740px;height:auto;filter:drop-shadow(0 8px 14px rgb(40 15 50 / 0.45))'
+    game.app.append(logo)
   })()`)
-  await sleep(300)
+  await sleep(400)
   await shot('public/assets/img/og-image.jpg', { x: 0, y: 0, width: 1200, height: 630, scale: 1 }, { format: 'jpeg', quality: 88 })
   ws.close()
 } finally {

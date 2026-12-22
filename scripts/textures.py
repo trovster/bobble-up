@@ -66,7 +66,7 @@ def save(name, height, depth, shade, low=0.72):
 hairs = fibres(9000, 46, 0.7) + 0.6 * fibres(5000, 30, 1.2)
 save('felt', hairs * 1.1 + noise(14) * 1.6 + noise(5) * 0.7, 2.6, unit(hairs) * 0.55 + noise(18) * 0.3 + noise(3) * 0.35, 0.66)
 
-# Corduroy: ribs along x that wander a little, like the sea on a felt globe.
+# Corduroy: ribs along x that wander a little.
 wander = 0.012 * np.sin(TAU * (x + 0.1)) + 0.007 * np.sin(TAU * (2 * x + y)) + 0.012 * (noise(40) - 0.5)
 rib = np.abs(np.sin(np.pi * 22 * (y + wander))) ** 0.7
 tuft = fibres(9000, 9, 0.8, 0.5)
@@ -93,10 +93,6 @@ slub = unit(blur(rng.standard_normal((N, N)), 2) + 2 * blur(rng.standard_normal(
 weave = np.maximum(warp, weft)
 save('hessian', weave * 4 + slub * 1.6, 1.5, weave * 0.75 + slub * 0.35, 0.4)
 
-# Suede: a soft nap with brushed patches.
-nap = fibres(16000, 12, 0.7, 0.9, 1.2)
-save('suede', nap * 0.8 + noise(9) * 1.4, 1.7, noise(26) * 0.55 + noise(6) * 0.25 + nap * 0.3, 0.7)
-
-# Wood: straight grain along x, for rulers.
+# Wood: straight grain along x, for the rulers.
 grain = unit(blur(np.repeat(rng.standard_normal((N, 1)), N, 1) + 0.35 * rng.standard_normal((N, N)), 1.1) + 0.6 * np.sin(TAU * (5 * y + 0.25 * np.sin(TAU * x))))
 save('wood', grain * 1.2, 1.2, grain, 0.78)

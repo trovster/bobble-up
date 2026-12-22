@@ -1,23 +1,18 @@
 import { clamp, lerp, mulberry32 } from './sim/Noise.ts'
 
 const LOUD = 0.9
-interface Layer { filter: BiquadFilterNode; gain: GainNode }
-export interface Hum { burn: number; /** 0 to 1: how well the engine is breathing. */ breath: number; side: number; wind: number; speed: number; low: boolean }
+/** A cheerful five-note scale. */
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5]
 
 /** Every sound is synthesised, so there are no recordings to download. */
 export class Sound {
   readonly ctx: BaseAudioContext
   private master: GainNode
-  /** Single sounds go through here, to stand out over the engine. */
   private shots: GainNode
   private pink: AudioBuffer
-  private roar: Layer
-  private crackle: Layer
-  private puff: Layer
-  private air: Layer
-  private whistle: Layer
-  private nextCough = 0
-  private nextRattle = 0
+  private air: GainNode
+  private run = 0
+  private lastButton = 0
 
   /** Create this inside the first press: iOS only lets sound start from a touch. */
   constructor(muted = false, ctx: BaseAudioContext = new AudioContext()) {
@@ -27,11 +22,10 @@ export class Sound {
     this.master.connect(limit).connect(ctx.destination)
     this.shots = ctx.createGain(); this.shots.gain.value = 2.3; this.shots.connect(this.master)
     this.pink = this.noise()
-    this.roar = this.layer('lowpass', 240, 0.7)
-    this.crackle = this.layer('bandpass', 1100, 0.6, 1.37)
-    this.puff = this.layer('bandpass', 3200, 0.8, 1.7)
-    this.air = this.layer('lowpass', 420, 0.5, 0.8)
-    this.whistle = this.layer('bandpass', 720, 5, 0.9)
+    // Air rushing past, for when it falls or flies.
+    const wind = ctx.createBufferSource(), filter = ctx.createBiquadFilter(); this.air = ctx.createGain()
+    wind.buffer = this.pink; wind.loop = true; filter.type = 'bandpass'; filter.frequency.value = 700; filter.Q.value = 0.6; this.air.gain.value = 0
+    wind.connect(filter).connect(this.air).connect(this.master); wind.start()
   }
   /** Paul Kellet's pink noise filter, with the end blended into the start so the loop has no click. */
   private noise() {
@@ -42,31 +36,11 @@ export class Sound {
     for (let i = 0; i < fade; i++) data[data.length - fade + i] = lerp(data[data.length - fade + i]!, data[i]!, i / fade)
     return buffer
   }
-  private layer(type: BiquadFilterType, frequency: number, q: number, rate = 1): Layer {
-    const { ctx } = this, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
-    source.buffer = this.pink; source.loop = true; source.playbackRate.value = rate
-    filter.type = type; filter.frequency.value = frequency; filter.Q.value = q; gain.gain.value = 0
-    source.connect(filter).connect(gain).connect(this.master)
-    source.start(0, Math.random() * 3)
-    return { filter, gain }
-  }
   setMuted(muted: boolean) { this.master.gain.setTargetAtTime(muted ? 0 : LOUD, this.ctx.currentTime, 0.04) }
   setActive(active: boolean) { if (this.ctx instanceof AudioContext) void (active ? this.ctx.resume() : this.ctx.suspend()).catch(() => {}) }
 
-  /** The sounds that go on and on. Call it every frame. */
-  hum({ burn, breath, side, wind, speed, low }: Hum) {
-    const t = this.ctx.currentTime, set = (p: AudioParam, v: number, ease = 0.05) => p.setTargetAtTime(v, t, ease)
-    const weak = 1 - breath, gasp = weak > 0.05 && burn ? 0.55 + 0.45 * Math.sign(Math.sin(t * 34) + 0.5 - weak) : 1
-    set(this.roar.gain.gain, burn * 0.62 * breath * gasp, 0.03); set(this.roar.filter.frequency, 190 + 130 * breath)
-    set(this.crackle.gain.gain, burn * 0.24 * gasp * (0.4 + 0.6 * breath), 0.03); set(this.crackle.filter.frequency, 800 + 500 * breath)
-    set(this.puff.gain.gain, Math.abs(side) * 0.37, 0.025)
-    const blow = clamp(Math.abs(wind) / 10, 0, 1)
-    set(this.air.gain.gain, 0.04 + blow * 0.3 + clamp(speed / 16, 0, 1) * 0.22, 0.25); set(this.air.filter.frequency, 260 + 420 * blow + speed * 26, 0.3)
-    set(this.whistle.gain.gain, blow * blow * 0.36, 0.4); set(this.whistle.filter.frequency, 560 + 420 * blow + 90 * Math.sin(t * 0.9) + 60 * Math.sin(t * 2.3), 0.2)
-    if (burn && weak > 0.35 && t > this.nextCough) { this.nextCough = t + 0.18 + Math.random() * 0.3; this.hit(130 + Math.random() * 60, 0.09, 0.4 * weak, 'square', 60) }
-    if (low && t > this.nextRattle) { this.nextRattle = t + 0.55; this.tick(1900, 0.05); this.tick(1500, 0.045, 0.08) }
-  }
-  quiet() { this.hum({ burn: 0, breath: 1, side: 0, wind: 0, speed: 0, low: false }) }
+  /** How fast the air goes past. Call it every frame. */
+  rush(speed: number) { this.air.gain.setTargetAtTime(clamp((speed - 13) / 16, 0, 1) * 0.5, this.ctx.currentTime, 0.08) }
 
   /** One note that slides. */
   private hit(from: number, length: number, loud: number, type: OscillatorType = 'sine', to = from, wait = 0) {
@@ -85,20 +59,42 @@ export class Sound {
   }
   private tick(pitch: number, loud: number, wait = 0) { this.hit(pitch, 0.03, loud, 'triangle', pitch * 0.7, wait) }
 
-  /** A soft thump, then the zip doing up. `strength` is 0 to 1. */
-  land(strength: number, zip: boolean) {
-    this.hit(120, 0.2, 0.5 + strength * 0.4, 'sine', 48); this.swish(700, 180, 0.18, 0.5 + strength * 0.5, 0.7)
-    if (zip) for (let i = 0; i < 20; i++) this.tick(900 + i * 95, 0.07, 0.12 + i * 0.019)
+  /** A spring let go: one note, wobbling less and less. */
+  private boing(from: number, length: number, loud: number, wag = 13, wait = 0) {
+    const { ctx } = this, t = ctx.currentTime + wait, o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), depth = ctx.createGain()
+    o.type = 'triangle'; o.frequency.setValueAtTime(from * 0.75, t); o.frequency.exponentialRampToValueAtTime(from * 1.25, t + length * 0.3); o.frequency.exponentialRampToValueAtTime(from, t + length)
+    l.frequency.value = wag; depth.gain.setValueAtTime(from * 0.16, t); depth.gain.exponentialRampToValueAtTime(1, t + length); l.connect(depth).connect(o.frequency)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + length)
+    o.connect(g).connect(this.shots); for (const n of [o, l]) { n.start(t); n.stop(t + length + 0.02) }
   }
-  bullseye() { [659, 880, 1109, 1319].forEach((f, i) => this.hit(f, 0.5, 0.17, 'triangle', f, 0.1 + i * 0.075)) }
-  record() { [523, 659, 784, 1047, 1319].forEach((f, i) => { this.hit(f, 0.45, 0.15, 'triangle', f, i * 0.085); this.hit(f * 2, 0.3, 0.05, 'sine', f * 2, i * 0.085) }) }
-  /** A rip, a pop, and a spring getting loose. */
-  crash() {
-    this.swish(1800, 300, 0.32, 1.5, 0.8); this.hit(210, 0.24, 0.7, 'square', 40)
-    for (let i = 0; i < 11; i++) this.tick(500 + Math.random() * 1500, 0.09, 0.1 + Math.random() * 0.6)
-    for (let i = 0; i < 6; i++) this.hit(330 - i * 24, 0.13, 0.2 * (1 - i / 7), 'triangle', 520 - i * 50, 0.18 + i * 0.12)
+
+  /** A soft landing. It chimes when the bobble grows, higher each time. */
+  bounce(grown: number) {
+    this.hit(150, 0.13, 0.4, 'sine', 62); this.swish(900, 260, 0.1, 0.35, 0.7); this.boing(196, 0.26, 0.13, 17)
+    if (grown) { const f = SCALE[grown * 2 - 2]!; this.hit(f, 0.4, 0.17, 'triangle', f, 0.03); this.hit(f * 2, 0.25, 0.06, 'sine', f * 2, 0.03) }
   }
-  surprise() { for (let i = 0; i < 14; i++) this.hit(1300 + i * 130 + Math.random() * 90, 0.35, 0.06, 'sine', 1200 + i * 130, i * 0.05); this.swish(900, 4200, 1.1, 0.35, 2) }
-  swing(way: number) { this.swish(way > 0 ? 400 : 900, way > 0 ? 900 : 400, 0.26, 0.62, 1.2); this.tick(720, 0.1, 0.2) }
-  dive() { this.swish(260, 2600, 0.7, 1.1, 0.9) }
+  spring() { this.tick(1500, 0.12); this.boing(300, 0.6, 0.3, 15) }
+  /** The big one. */
+  up() {
+    this.boing(233, 0.9, 0.3, 11); this.swish(300, 3800, 0.75, 0.75, 1)
+    ;[0, 2, 3, 5, 7].forEach((n, i) => { const f = SCALE[n]!; this.hit(f, 0.42, 0.15, 'triangle', f, 0.04 + i * 0.07); this.hit(f * 2, 0.3, 0.05, 'sine', f * 2, 0.04 + i * 0.07) })
+  }
+  /** Buttons picked up one after another climb the scale. */
+  button() {
+    const now = this.ctx.currentTime
+    this.run = now - this.lastButton < 1.1 ? Math.min(this.run + 1, SCALE.length - 1) : 0; this.lastButton = now
+    const f = SCALE[this.run]! * 2; this.hit(f, 0.16, 0.1, 'triangle', f); this.tick(2600, 0.05)
+  }
+  /** Knitting coming undone. */
+  unravel() { for (let i = 0; i < 9; i++) this.tick(1300 - i * 85, 0.06, 0.02 + i * 0.03); this.swish(2600, 700, 0.32, 0.35, 1.4) }
+  bite() { for (let i = 0; i < 4; i++) { this.hit(190, 0.05, 0.32, 'square', 110, i * 0.075); this.swish(2400, 1200, 0.05, 0.5, 1.5, i * 0.075) } }
+  squash() { this.hit(420, 0.16, 0.3, 'triangle', 130); this.swish(1500, 300, 0.12, 0.7, 0.8) }
+  knock() { this.hit(520, 0.1, 0.3, 'square', 240); this.hit(700, 0.35, 0.14, 'triangle', 1500, 0.03) }
+  /** A slide whistle, going down. */
+  fall() { this.hit(980, 0.75, 0.2, 'sine', 190); this.hit(1960, 0.75, 0.035, 'sine', 380); this.hit(95, 0.22, 0.6, 'sine', 45, 0.76); this.swish(600, 160, 0.2, 0.7, 0.7, 0.76) }
+  rip() { this.swish(1900, 320, 0.3, 1.2, 0.8); this.hit(230, 0.22, 0.5, 'square', 50); for (let i = 0; i < 9; i++) this.tick(500 + Math.random() * 1500, 0.08, 0.1 + Math.random() * 0.5) }
+  poke() { this.boing(210 + Math.random() * 90, 0.5, 0.22, 12) }
+  swing(way: number) { this.swish(way > 0 ? 400 : 900, way > 0 ? 900 : 400, 0.22, 0.45, 1.2); this.boing(330, 0.24, 0.1, 15, 0.1) }
+  place() { [3, 5, 7].forEach((n, i) => this.hit(SCALE[n]! / 2, 0.7, 0.1, 'triangle', SCALE[n]! / 2, i * 0.11)) }
+  record() { [0, 2, 3, 5, 7].forEach((n, i) => { const f = SCALE[n]!; this.hit(f, 0.45, 0.14, 'triangle', f, i * 0.085); this.hit(f * 2, 0.3, 0.05, 'sine', f * 2, i * 0.085) }) }
 }
