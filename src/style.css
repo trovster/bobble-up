@@ -101,6 +101,8 @@ button:active { translate: 0 2px; scale: 0.97; box-shadow: inset 0 3px 7px rgb(0
 
 @media (max-aspect-ratio: 1) { .score { left: calc(max(10.5vw, 14px) + var(--left)); } }
 #toast { position: absolute; left: 12px; right: 12px; top: 22%; text-align: center; color: var(--gold); font-size: clamp(30px, 6vw, 48px); line-height: 1.1; font-weight: 800; text-shadow: 0 3px 0 rgb(70 10 50 / 0.75), 0 0 22px rgb(30 12 40 / 0.7); opacity: 0; scale: 0.7; transition: opacity 0.18s, scale 0.3s cubic-bezier(0.3, 1.8, 0.6, 1); }
+/* Below the doll, whose head is near the top of a wide picture. */
+@media (min-aspect-ratio: 1) { #toast { top: 62%; } }
 #toast[data-show] { opacity: 1; scale: 1; }
 #hint { position: absolute; left: 50%; translate: -50%; bottom: calc(24px + var(--bottom)); width: max-content; max-width: calc(100% - 32px); padding: 9px 20px 7px; border-radius: 24px; background: rgb(42 18 54 / 0.78); color: #fff; font-size: clamp(15px, 4.2vw, 18px); text-align: center; text-wrap: balance; opacity: 0; transition: opacity 0.3s; }
 #hint[data-show] { opacity: 1; }
@@ -151,7 +153,7 @@ h2 { font-size: 34px; font-weight: 800; line-height: 1.1; color: #c01f5e; }
 kbd { display: inline-block; min-width: 1.8em; padding: 2px 0.45em 0; border: 1px solid rgb(42 33 64 / 0.3); border-bottom-width: 3px; border-radius: 7px; background: #fffaf0; font: inherit; font-size: 15px; text-align: center; }
 @media (min-width: 700px) and (min-height: 700px) { .choose > *, .card { zoom: 1.2; } }
 @media (max-height: 480px) {
-  #toast { top: 16%; font-size: 30px; }
+  #toast { font-size: 30px; }
   .choose { gap: 8px; }
   .label { padding: 9px 14px 6px; font-size: 15px; }
   .label strong { font-size: 23px; }
