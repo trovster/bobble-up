@@ -54,7 +54,7 @@ try {
   await shot('brand/icon.png', { x: 0, y: 0, width: 512, height: 512, scale: 1 })
   for (const [name, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) execFileSync('sips', ['-z', size, size, join(ROOT, 'brand/icon.png'), '--out', join(ROOT, `public/assets/ui/${name}.png`)])
 
-  // The social card: the logo, which has the tagline on it, beside a climb.
+  // The social card: the logo and tagline, beside a climb.
   await open('?seed=16&height=9&head=bob', 1200, 630, 1)
   await run(`(() => {
     const tick = game.tick.bind(game); game.tick = () => {}
@@ -69,8 +69,10 @@ try {
     scenery.update({ y, d, slope, aspect: 1200 / 630 * 1.6, time: 1, calm: true })
     camera.position.set(-6.4, y + 1.2, d); camera.lookAt(-6.4, y, 0); stage.shine(-4, y, 30); stage.render(1)
     const logo = document.querySelector('.logo').cloneNode(); logo.className = ''
-    logo.style.cssText = 'position:absolute;z-index:8;left:36px;top:92px;width:740px;height:auto;filter:drop-shadow(0 8px 14px rgb(40 15 50 / 0.45))'
-    game.app.append(logo)
+    logo.style.cssText = 'position:absolute;z-index:8;left:36px;top:46px;width:740px;height:auto;filter:drop-shadow(0 8px 14px rgb(40 15 50 / 0.45))'
+    const line = document.createElement('p'); line.textContent = 'Big head, tiny jumps.'
+    line.style.cssText = 'position:absolute;z-index:8;left:36px;top:506px;width:740px;margin:0;text-align:center;color:#fff;font-size:44px;line-height:1.2;font-weight:800;text-shadow:0 3px 0 rgb(40 15 50 / 0.75),0 0 18px rgb(40 15 50 / 0.8)'
+    game.app.append(logo, line)
   })()`)
   await sleep(400)
   await shot('public/assets/img/og-image.jpg', { x: 0, y: 0, width: 1200, height: 630, scale: 1 }, { format: 'jpeg', quality: 88 })
