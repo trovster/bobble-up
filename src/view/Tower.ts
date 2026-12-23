@@ -56,7 +56,7 @@ const ruler = (half: number) => once(`r${half}`, () => {
   group.add(box)
   return group
 })
-/** A mattress spring with a red cap, like the one under the doll's head. The coil is 1 m tall, to be scaled. */
+/** A mattress spring with a red cap. The coil is 1 m tall, to be scaled. */
 const spring = () => once('spring', () => {
   const group = new Group()
   group.add(new Maker().add(hard('#d3d9e0', 0.22, 0.9), cord(Array.from({ length: 49 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * 0.36, i / 48, Math.sin(a) * 0.36] as [number, number, number] }), 0.05, false, 160)).build(),

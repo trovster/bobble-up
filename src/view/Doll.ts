@@ -7,8 +7,8 @@ import { fabric, plain } from './Fabric.ts'
 import type { Kind } from './Fabric.ts'
 import { Maker, ball, cord, cut, hem, lathe, pompom, stuff } from './Props.ts'
 
-/** The head: its radius before it is made BIG, and how far its middle is above the neck. */
-const TAU = Math.PI * 2, R = 0.88, BIG = 1.14, LIFT = 1.2
+/** The head: its radius before it is made BIG, and how far its middle is above the collar it sits in. */
+const TAU = Math.PI * 2, R = 0.88, BIG = 1.14, LIFT = 0.86
 interface Dress { skin: string; hat: string; band: string; jumper: string; stripe: string; boots: string; nose: string; inner: string; ears?: 'bear' | 'cat' | 'rabbit' }
 const DRESS: Record<HeadId, Dress> = {
   bob: { skin: '#f7c9a0', hat: '#f0397a', band: '#fff3dc', jumper: '#2f9d94', stripe: '#ffc531', boots: '#8a4b2e', nose: '#ef9f78', inner: '#ef9f78' },
@@ -29,15 +29,14 @@ export interface Pose {
   bobble: number; dt: number; time: number; calm: boolean
 }
 
-/** A knitted doll with an enormous head on a spring. It stands on y = 0. */
+/** A knitted doll with an enormous head, and no neck. It stands on y = 0. */
 export class Doll {
   readonly root = new Group()
   readonly colors: string[]
   private twin: Object3D
   private body = new Group()
-  /** The head and everything on it, turning about the neck. */
+  /** The head and everything on it, turning about the collar. */
   private head = new Group()
-  private coil: Mesh
   private arms: Group[] = []
   private legs: Group[] = []
   private ears: Group[] = []
@@ -46,7 +45,7 @@ export class Doll {
   private faces = new Map<Mood, Object3D>()
   private mood: Mood = 'open'
   private blink = 2
-  /** Springs that only the picture has: the squash, and the head going up and down. */
+  /** Springs that only the picture has: the squash of the body, and of the head. */
   private squash = 0; private squashing = 0
   private bob = 0; private bobbing = 0
   private size = BOBBLE[0]!.size
@@ -80,14 +79,9 @@ export class Doll {
       this.legs.push(leg); this.body.add(leg)
     }
 
-    // The spring.
-    this.coil = new Mesh(cord(Array.from({ length: 41 }, (_, i) => [Math.cos(i / 8 * TAU) * 0.12, i / 40, Math.sin(i / 8 * TAU) * 0.12]), 0.028, false, 120), h('#d3d9e0', 0.22, 0.9))
-    this.coil.castShadow = true; this.coil.frustumCulled = false
-    this.head.position.y = 1
-    this.head.add(this.coil)
-
     // The head. Its middle is at the origin of `skull`.
-    const skull = new Group(); skull.position.y = LIFT; skull.scale.setScalar(BIG); this.head.add(skull); this.skull = skull
+    this.head.position.y = 1
+    const skull = new Group(); skull.position.y = LIFT; skull.scale.setScalar(BIG); this.head.add(skull)
     const m = new Maker().add(skin, scale(stuff(ball(R, 44).scale(1.07, 0.96, 1), 0.012, 4), 3, 2))
     m.add(f('felt', d.inner, 2), ...[-1, 1].map(s => on(ball(0.15, 16).scale(1, 0.8, 0.22), s * 0.55, -0.33)))
     if (d.ears === 'bear') {
@@ -144,7 +138,6 @@ export class Doll {
     this.twin = this.root.clone(); this.twin.visible = false
     this.pair = [this.root, this.twin].map(list) as [Object3D[], Object3D[]]
   }
-  private skull: Group
   private whole: Group
   private pair: [Object3D[], Object3D[]]
   get both() { return [this.root, this.twin] }
@@ -165,13 +158,11 @@ export class Doll {
     this.turn += (clamp(o.vx / 9, -1, 1) * 0.55 - this.turn) * (1 - Math.exp(-dt * 10))
     this.body.rotation.set(0, this.turn, -o.vx * 0.012)
 
-    // The big head: it leans about the neck, slides a little the same way, and rides up and down on its spring.
-    const lean = clamp(o.sway * 1.15, -0.85, 0.85), up = 0.02 + this.bob + breath * 2
+    // The big head: it leans about the collar, slides a little the same way, and squashes down onto it.
+    const lean = clamp(o.sway * 1.15, -0.85, 0.85), tall = this.bob * 0.35 + breath
     this.head.rotation.set(-this.bobbing * 0.018 + (idle ? 0.03 * Math.sin(time * 1.7) : 0), 0, -lean + o.vx * 0.012)
     this.head.position.x = Math.sin(lean) * 0.1
-    this.coil.scale.y = Math.max(0.12, 0.3 + up)
-    this.skull.position.y = LIFT + up
-    this.head.scale.setScalar(1)
+    this.head.scale.set(1 - tall * 0.5, 1 + tall, 1 - tall * 0.5)
 
     const level = BOBBLE[Math.min(3, o.bobble)]!, k = 1 - Math.exp(-dt * 12)
     this.size += (level.size - this.size) * k

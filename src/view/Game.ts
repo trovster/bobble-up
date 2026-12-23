@@ -322,7 +322,7 @@ export class Game {
     const { stage, doll, state, idle } = this, { camera } = stage, aspect = stage.width / stage.height, title = state === 'title', run = title ? undefined : this.run, t = this.owed / STEP
     let x = 0, y = 0
     if (!run) {
-      // The same spring as in play, so a poke feels the same.
+      // The same wobble as in play, so a poke feels the same.
       idle.swinging += (-TUNE.wag * TUNE.wag * idle.sway - 2 * 0.14 * TUNE.wag * idle.swinging) * dt; idle.sway += idle.swinging * dt
       const s = this.swap
       if (s) {

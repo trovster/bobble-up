@@ -237,7 +237,7 @@ def flat(points, z, depth, soft, material):
 flat(strip, 0.5, 0.03, 0.05, felt('#6b3fa0'))
 stitches([Vector((x, y, 0)) for x, y in ((-4.6, -1.72), (4.6, -1.72))], 0.58, 0.15, 0.1, 0.022, False)
 stitches([Vector((x, y, 0)) for x, y in ((-4.6, -2.48), (4.6, -2.48))], 0.58, 0.15, 0.1, 0.022, False)
-text('BIG HEAD, TINY JUMPS', 0.74, 0.0, 0.03, 0.004, 0, (0, -2.34, 0.62), felt('#fff6e4', 2, bump=0.4), 1.06)
+text('A BIG-HEADED ADVENTURE', 0.74, 0.0, 0.03, 0.004, 0, (0, -2.34, 0.62), felt('#fff6e4', 2, bump=0.4), 1.06)
 
 # One warm lamp, up and to the left, and a cool one to fill the shadows.
 for kind, place, size, power, color in (('AREA', (-7, 9, 13), 5, 4300, '#ffe9c8'), ('AREA', (9, -3, 12), 9, 900, '#a9c4ff'), ('AREA', (0, -10, 7), 8, 380, '#ffc0d0')):

@@ -46,9 +46,9 @@ try {
     const [{ Mesh, PlaneGeometry }, { cloth }] = await Promise.all([import('/node_modules/.vite/deps/three.js'), import('/src/view/Props.ts')])
     const { stage, doll, scenery } = game, { camera } = stage, wall = new Mesh(new PlaneGeometry(14, 14), cloth('felt', '#33c4c0', 12).clone())
     wall.material.normalScale.set(0.3, 0.3)
-    wall.position.set(0, 2.6, -1.6); stage.scene.add(wall); scenery.root.visible = false
-    doll.update({ x: 0, y: 0, vx: 0, vy: 0, sway: 0.13, swinging: 0, bobble: 0, dt: 0.001, time: 0, calm: true }); doll.feel('open'); for (const o of [...doll.body.children, doll.coil]) o.visible = o === doll.head
-    camera.position.set(0.24, 2.6, 6.8); camera.lookAt(0.24, 2.6, 0); stage.shine(0, 2.5, 12); stage.render(1)
+    wall.position.set(0, 2.24, -1.6); stage.scene.add(wall); scenery.root.visible = false
+    doll.update({ x: 0, y: 0, vx: 0, vy: 0, sway: 0.13, swinging: 0, bobble: 0, dt: 0.001, time: 0, calm: true }); doll.feel('open'); for (const o of doll.body.children) o.visible = o === doll.head
+    camera.position.set(0.19, 2.24, 6.8); camera.lookAt(0.19, 2.24, 0); stage.shine(0, 2.14, 12); stage.render(1)
   })()`)
   await sleep(300)
   await shot('brand/icon.png', { x: 0, y: 0, width: 512, height: 512, scale: 1 })
