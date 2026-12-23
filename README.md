@@ -47,6 +47,7 @@ Bests and buttons aren't saved with `?height`. `window.game` is available in dev
 - `src/sim/`: the tower (`World.ts`), and jumping, the head on its spring, moths and scoring (`Run.ts`). It doesn't use three.js, and runs on a fixed 60 Hz step so tests can replay it exactly.
 - `src/view/`: everything you see. `Fabric.ts` makes the materials, `Doll.ts` sews the characters, `Tower.ts` and `Scenery.ts` build what's in front and behind as you climb, and `Stage.ts` draws the far layers small and blurred for the soft focus. `Game.ts` has the screens, the camera and the loop.
 - `src/Sound.ts`: every sound is synthesised.
+- `src/Haptics.ts`: vibration on Android and iPhones, shared with the other games. The patterns are `FEEL` in `Game.ts`. An iPhone only vibrates when a finger on the screen moves, however slightly, or lifts after a short press, so not when tilting.
 
 To tune the feel, change `TUNE` in `Run.ts`. The tests fail if a change makes a cushion impossible to reach.
 

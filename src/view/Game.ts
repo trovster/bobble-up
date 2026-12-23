@@ -1,5 +1,6 @@
 import { LoadingManager } from 'three'
 import { HEADS } from '../heads.ts'
+import { Haptics } from '../Haptics.ts'
 import { Input } from '../Input.ts'
 import { Sound } from '../Sound.ts'
 import { readBest, readButtons, readHead, readMuted, saveBest, saveButtons, saveHead, saveMuted } from '../Storage.ts'
@@ -27,6 +28,9 @@ const PULL = 1.1
 const TUMBLE = { fell: 0.75, moth: 1.15 }
 const RAD = Math.PI / 180
 const IDS = ['name', 'line', 'best', 'go', 'height', 'goal', 'toast', 'hint', 'bobble', 'count', 'total', 'end', 'advice', 'high', 'highBest', 'steady', 'ups', 'found', 'news', 'again', 'mute', 'pause', 'resume', 'wipe', 'medal', 'tilt', 'stand', 'choose'] as const
+
+/** Vibration: milliseconds on, off, on… A plain bounce is worked out from its strength. */
+const FEEL = { spring: [30, 30, 50], up: [30, 40, 30, 40, 90], moth: [30], bite: [60, 40, 60], rip: [250, 50, 120, 60, 80, 70, 50], fall: [80, 60, 50, 60, 30] }
 
 export class Game {
   static async create(app: HTMLElement, progress: (part: number) => void, ready: () => void) {
@@ -57,6 +61,7 @@ export class Game {
   private sound?: Sound
   private state: State = 'title'
   private head = readHead()
+  private haptics = new Haptics(document.getElementById('thumbs')!)
   private best = readBest()
   private buttons = readButtons()
   private muted = readMuted()
@@ -135,7 +140,7 @@ export class Game {
 
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(canvas)
     if (options.has('stats')) { this.stats = document.createElement('div'); this.stats.className = 'stats'; app.append(this.stats) }
-    this.showMute()
+    this.showMute(); this.haptics.button(this.ui.go)
     const named = HEADS.findIndex(h => h.id === options.get('head'))
     if (named >= 0) this.head = named
     if (this.locked(this.head)) this.head = 0
@@ -196,7 +201,7 @@ export class Game {
     ui.name.textContent = head.name; ui.line.textContent = locked ? `Find ${head.buttons - this.buttons} more buttons` : head.line
     ui.best.textContent = this.best ? `Best ${metres(this.best)}` : ''
     ui.total.textContent = this.buttons.toLocaleString('en-GB'); ui.total.parentElement!.hidden = !this.buttons
-    ui.go.toggleAttribute('disabled', locked); ui.go.textContent = locked ? 'Not sewn yet' : 'Bounce'
+    ui.go.toggleAttribute('disabled', locked); ui.go.firstElementChild!.textContent = locked ? 'Not sewn yet' : 'Bounce'
   }
   private choose(way: 1 | -1) {
     if (this.leaving || this.pull) return
@@ -240,7 +245,7 @@ export class Game {
     this.input.clear()
     if (this.state !== 'playing' || this.leaving) return
     this.keep(); this.set('paused')
-    this.sound?.rush(0); this.sound?.setActive(false)
+    this.haptics.stop(); this.sound?.rush(0); this.sound?.setActive(false)
     this.ui.resume.focus({ preventScroll: true })
   }
   private resume() { if (this.state !== 'paused' || this.leaving) return; this.set('playing'); this.input.clear(); this.sound?.setActive(true); (document.activeElement as HTMLElement | null)?.blur() }
@@ -269,29 +274,29 @@ export class Game {
   // Playing
 
   private hear(e: Event) {
-    const { run, effects, sound, doll } = this, calm = this.calm.matches
+    const { run, effects, sound, haptics, doll } = this, calm = this.calm.matches
     if (e.type === 'bounce') {
       const strength = clamp(e.speed / TUNE.jump, 0.4, 1.4)
       this.tower!.landed(e.step, strength, e.spring); if (!calm) doll.bounce(e.up ? 1.7 : strength)
       effects.puff(run.x, run.y, e.up ? 1.6 : strength * 0.5)
       if (e.step.kind === 'loose') { effects.unravel(run.x + apart(e.step.x, run.x), run.y, e.step.half, this.tower!.wool(e.step)); sound?.unravel() }
       if (e.up) {
-        sound?.up(); this.toast('Bobble up!'); effects.confetti(run.x, run.y + 1, PARTY); this.glee = 1.2; navigator.vibrate?.(30)
-      } else if (e.spring) { sound?.spring(); this.toast('Boing!'); this.glee = 0.8 } else {
-        sound?.bounce(e.fresh && e.steady ? run.bobble : 0)
+        sound?.up(); this.toast('Bobble up!'); effects.confetti(run.x, run.y + 1, PARTY); this.glee = 1.2; haptics.play(FEEL.up)
+      } else if (e.spring) { sound?.spring(); haptics.play(FEEL.spring); this.toast('Boing!'); this.glee = 0.8 } else {
+        sound?.bounce(e.fresh && e.steady ? run.bobble : 0); haptics.play([12 + Math.round(strength * 10)])
         if (e.fresh && e.steady) this.glee = 0.4
       }
       this.showBobble()
     } else if (e.type === 'button') { sound?.button(); effects.confetti(e.button.x, e.button.y, ['#fff6e4', '#ffc531'], 5); this.ui.count.textContent = String(run.buttons) }
     else if (e.type === 'moth') {
-      this.tower!.shoo(e.moth, e.how); const y = e.moth.y
+      this.tower!.shoo(e.moth, e.how); haptics.play(e.how === 'ate' ? FEEL.bite : FEEL.moth); const y = e.moth.y
       if (e.how === 'ate') { sound?.bite(); this.toast('Phew! Only your bobble'); effects.tuft(run.x, run.y + 3, '#ff8a3c', 18); this.showBobble(); if (!calm) this.jolt = 0.6 }
       else if (e.how === 'stomped') { sound?.squash(); effects.tuft(run.x, y, '#c9b196'); doll.bounce(1); this.glee = 0.6 } else { sound?.knock(); effects.tuft(run.x, y, '#c9b196', 8) }
     } else if (e.type === 'place') { this.toast(PLACES[e.index]!.name); sound?.place() }
     else {
       this.wreck = { x: run.x, y: run.y, vx: run.vx * 0.4, vy: e.end === 'moth' ? 9 : run.vy, spin: e.end === 'moth' ? (Math.random() < 0.5 ? -1 : 1) * 7 : 2.5 }
-      if (e.end === 'moth') { sound?.rip(); effects.burst(run.x, run.y + 1.8, doll.colors); navigator.vibrate?.(60); if (!calm) this.jolt = 1; this.feel('dizzy') } else sound?.fall()
-      this.keep(); this.set('crashed')
+      if (e.end === 'moth') { sound?.rip(); effects.burst(run.x, run.y + 1.8, doll.colors); if (!calm) this.jolt = 1; this.feel('dizzy') } else sound?.fall()
+      haptics.play(e.end === 'moth' ? FEEL.rip : FEEL.fall); this.keep(); this.set('crashed')
     }
   }
   private play(dt: number) {
@@ -368,7 +373,7 @@ export class Game {
 
   dispose() {
     cancelAnimationFrame(this.frame); this.controller.abort(); this.input.dispose(); this.watch.disconnect(); this.stats?.remove()
-    this.clearTower(); this.scenery.dispose(); this.stage.dispose(); this.sound?.setActive(false)
+    this.clearTower(); this.scenery.dispose(); this.stage.dispose(); this.haptics.stop(); this.sound?.setActive(false)
   }
 }
 const metres = (m: number) => `${Math.floor(m).toLocaleString('en-GB')} m`
