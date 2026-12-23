@@ -9,8 +9,8 @@ after(() => server.close())
 
 test('it remembers', () => {
   assert.deepEqual([S.readBest(), S.readButtons(), S.readHead(), S.readMuted()], [0, 0, 0, false])
-  S.saveBest(123.4); S.saveButtons(61); S.saveHead('dot'); S.saveMuted(true)
-  assert.deepEqual([S.readBest(), S.readButtons(), S.readHead(), S.readMuted()], [123.4, 61, 2, true])
+  S.saveBest(123.4); S.saveButtons(61); S.saveHead('mitten'); S.saveMuted(true)
+  assert.deepEqual([S.readBest(), S.readButtons(), S.readHead(), S.readMuted()], [123.4, 61, 5, true])
 })
 test('bad saved data starts fresh', () => {
   for (const bad of ['{', 'null', '-5', 'NaN', 'Infinity', '']) {

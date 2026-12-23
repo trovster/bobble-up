@@ -25,7 +25,7 @@ An endless arcade jumper, built with three.js. A small knitted doll with an enor
 - **Rulers** slide from side to side, and **loose knitting** holds one bounce before it unravels.
 - **Moths** eat your bobble. Without one, they end the climb. Jump on them, or fly straight through them on a big bounce.
 
-Your score is the highest you got, in metres. A line across the tower marks your best. The buttons you collect add up between climbs, and sew new heads: Nod at 60, Dot at 180 and Flop at 400. They only look different, so bests can be compared.
+Your score is the highest you got, in metres. A line across the tower marks your best. The buttons you collect add up between climbs, and sew new heads. Bob and Denim are ready from the start, then Needle the hedgehog comes at 60, Pom the chick at 120, Tuft the bunny at 200, Mitten the cat at 300 and Cross the bear at 400. They only look different, so bests can be compared.
 
 ## Development
 
@@ -35,7 +35,7 @@ Add these to the URL to jump to a view:
 
 - `?seed=7` starts straight away, with the same tower every time.
 - `?height=150` starts that high. The washing line is at 60 m, the clouds at 140 m and the stars at 240 m.
-- `?head=nod` chooses a head: `bob`, `nod`, `dot` or `flop`.
+- `?head=needle` chooses a head: `bob`, `denim`, `needle`, `pom`, `tuft`, `mitten` or `cross`.
 - `?unlock` unlocks every head.
 - `?touch` shows the touch controls.
 - `?stats` shows the frame rate.

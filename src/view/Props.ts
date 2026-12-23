@@ -98,7 +98,7 @@ export class Maker {
   }
 }
 
-export const pompom = (r: number, x: number, y: number, z = 0) => stuff(new IcosahedronGeometry(r, 14), r * 0.05, 3 / r, r * 0.075).translate(x, y, z)
+export const pompom = (r: number, x: number, y: number, z = 0, detail = 14) => stuff(new IcosahedronGeometry(r, detail), r * 0.05, 3 / r, r * 0.075).translate(x, y, z)
 const trunk = (r: number, h: number) => new CylinderGeometry(r * 0.85, r, h, 12).translate(0, h / 2, 0)
 /** Felt with its hem cut in zigzags. */
 function skirt(r: number, h: number, y: number) {
