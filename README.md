@@ -4,6 +4,10 @@
 
 > **Big head, tiny jumps.**
 
+[![Play Bobble Up: A Big-Headed Adventure](play-the-game.svg)](https://bobble-up.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/bobble-up/)
+
 An endless arcade jumper, built with three.js. A small knitted doll with an enormous head bounces up a tower of felt cushions, through the garden, past the washing line, into the clouds and on to the stars.
 
 **The head wobbles.** Steer hard and it swings. Land higher than before with a steady head and the bobble on your hat grows. The third time it launches you: *Bobble up!*
